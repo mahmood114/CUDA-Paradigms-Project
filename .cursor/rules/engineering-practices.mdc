@@ -1,0 +1,59 @@
+---
+description: Code structure, file layout, and best practices for every task
+alwaysApply: true
+---
+
+# Engineering practices
+
+Use best practices for every task in this repo: code, file layout, build, README, experiments, and the report. Match the practice to the task. Do not leave work that only the author can build or explain.
+
+## Layout
+
+Keep this shape unless the user changes it. Do not add folders that have no role.
+
+```text
+README.md
+CMakeLists.txt          or a Makefile, one of them, documented
+src/sequential/         naive CPU encrypt and decrypt
+src/cuda/               kernels and the host code that launches them
+include/                shared headers (image type, cipher API, CUDA_CHECK)
+data/                   small sample images, or instructions to obtain them
+results/                timing logs the report cites
+report/                 LaTeX source, figures, and the PDF
+```
+
+- One job per file. `main` parses arguments and calls into sequential or CUDA code. Cipher math, image load, and benchmarking are not pasted into the same function.
+- Sequential and CUDA implementations live in separate files so the report can point at each.
+- Shared declarations go in headers. Do not copy a struct into two .cu files.
+- File names are lowercase with underscores (`encrypt_cpu.cpp`, `encrypt_gpu.cu`).
+- Do not commit huge datasets, build trees, or editor junk. Document how to get real images if they are not in `data/`.
+
+## Code
+
+- One consistent style for the whole repo. Four-space indent. Braces in one style, not mixed. Names are verbs for functions (`encrypt_cpu`, `launch_encrypt`) and nouns for data (`d_image`, `width`).
+- A function does one thing. If a function both loads a file, encrypts, and prints a table, split it.
+- Keep functions short enough to read on one screen. Extract the cipher step, the launch, and the check.
+- Declare variables in the smallest scope that needs them. Mark read-only inputs and pointers `const`.
+- No dead code, no commented-out blocks left behind, no unused copies of an old kernel.
+- Comments say why: block size, why a copy was removed, why a step is still serial. The course requires commented code. Comment the parallel layout and the cipher steps a reader cannot see from the name alone.
+- Check inputs at the boundary. Reject a missing file, a zero dimension, a null buffer, or a missing GPU with a short message that says what was wrong. Do not continue into a kernel on bad input.
+- The public cipher functions return or write an image; they do not exit the process for a normal decrypt. `exit` is acceptable inside `CUDA_CHECK` after a device failure. Library-style functions should report the failure to the caller when that is practical.
+
+## Build and README
+
+The README is the install and run manual the course requires. It must cover:
+
+- CUDA toolkit version expected, and that an NVIDIA GPU is required for the parallel binary
+- Other libraries (image loading, if any) and how to install them
+- The exact build command
+- The exact commands to run the sequential program, the CUDA program, and the comparison
+- A short sample of expected output
+
+One command should build both programs. Do not document a path that only works on one machine's absolute directories.
+
+## Experiments and other tasks
+
+- Save the raw timing output under `results/` with a name that includes the image size or the date of the run, so the report table can be traced back.
+- When a task is a report section, follow `project-requirements` for the sections and `user-communication` for the prose.
+- When a task is performance, follow `performance-study`. When a task is a kernel, follow `cuda-implementation`.
+- Before calling a task done, a new reader must be able to build, run, and check a sample image using only the README.

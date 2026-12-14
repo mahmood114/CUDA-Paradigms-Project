@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chaotic map · Explainers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-topic="chaotic-map">
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="brand-name">Explainers</span>
+      <span class="brand-sub">CUDA image encryption</span>
+    </a>
+    <nav id="nav" aria-label="Topics"></nav>
+  </aside>
+
+  <main>
+    <section class="topic t-chaos">
+      <header class="topic-head">
+        <p class="tag"><span class="dot"></span>Keystream generators</p>
+        <h1>Chaotic map</h1>
+        <p class="lead">One short formula is applied again and again. Each new value is computed from the one before it, and each value becomes one keystream byte. The key is the start value and the parameter <var>r</var>.</p>
+      </header>
+
+      <div class="panel">
+        <div class="controls">
+          <label class="field">
+            <span class="field-top"><span>Parameter <var>r</var></span><output id="chaos-r-out"></output></span>
+            <input id="chaos-r" type="range" min="3.4" max="4" step="0.001" value="3.99">
+          </label>
+          <label class="field">
+            <span class="field-top"><span>Start value x₀</span><output id="chaos-x-out"></output></span>
+            <input id="chaos-x" type="range" min="0.001" max="0.999" step="0.001" value="0.31">
+          </label>
+        </div>
+        <p class="formula"><code>xₙ₊₁ = r · xₙ · (1 − xₙ)</code><code>byte = ⌊xₙ · 10¹²⌋ mod 256</code></p>
+      </div>
+
+      <div class="panel">
+        <h2>One step at a time</h2>
+        <p class="sub">Go up to the curve to get the next value, then across to the diagonal to feed it back in. The next step cannot start until this one is done.</p>
+        <div class="split">
+          <svg id="chaos-cobweb" viewBox="0 0 336 336" role="img" aria-label="Cobweb plot of the logistic map, one segment per step"></svg>
+          <div class="stack">
+            <div class="btn-row">
+              <button class="btn primary" id="chaos-step" type="button">Next step</button>
+              <button class="btn" id="chaos-play" type="button">Play</button>
+              <button class="btn" id="chaos-reset" type="button">Reset</button>
+            </div>
+            <div class="readout" aria-live="polite">
+              <p class="ro-step" id="chaos-ro-step"></p>
+              <p class="ro-value" id="chaos-ro-value"></p>
+              <p class="ro-note" id="chaos-ro-note"></p>
+            </div>
+            <div>
+              <p class="mini-label">Keystream so far</p>
+              <div class="byte-grid" id="chaos-bytes"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>A tiny change in the key</h2>
+        <p class="sub">Two runs whose start values differ by 0.000001.</p>
+        <svg id="chaos-sens" viewBox="0 0 640 230" role="img" aria-label="Line chart of two runs of the logistic map over 40 steps"></svg>
+        <div class="legend">
+          <span><span class="swatch-line" style="background: var(--chaos)"></span>Start x₀</span>
+          <span><span class="swatch-line" style="background: var(--other)"></span>Start x₀ + 0.000001</span>
+        </div>
+        <p class="status plain" id="chaos-sens-status"></p>
+      </div>
+
+      <div class="panel">
+        <h2>On a 32 × 32 image</h2>
+        <p class="sub">Each pixel is XORed with its own keystream byte. Decryption applies the same XOR with the same keystream.</p>
+        <div class="images">
+          <figure><canvas id="chaos-img-plain" width="256" height="256"></canvas><figcaption>Original</figcaption></figure>
+          <figure><canvas id="chaos-img-key" width="256" height="256"></canvas><figcaption>Keystream</figcaption></figure>
+          <figure><canvas id="chaos-img-cipher" width="256" height="256"></canvas><figcaption>Ciphertext</figcaption></figure>
+          <figure><canvas id="chaos-img-back" width="256" height="256"></canvas><figcaption>Decrypted</figcaption></figure>
+        </div>
+        <p class="status" id="chaos-status"></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var E = window.Explainers;
+  var byId = E.byId, svgEl = E.svgEl, svgText = E.svgText;
+  var PIXELS = E.PIXELS, PLAINTEXT = E.PLAINTEXT;
+  var SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉";
+  var MAX_STEPS = 32;
+
+  var rIn = byId("chaos-r");
+  var xIn = byId("chaos-x");
+  var cobweb = byId("chaos-cobweb");
+  var sens = byId("chaos-sens");
+  var stepBtn = byId("chaos-step");
+  var playBtn = byId("chaos-play");
+  var canvases = ["chaos-img-plain", "chaos-img-key", "chaos-img-cipher", "chaos-img-back"].map(byId);
+  var step = 0;
+  var timer = null;
+  var cells = [];
+
+  for (var i = 0; i < MAX_STEPS; i++) {
+    var cell = document.createElement("div");
+    cell.className = "byte empty";
+    byId("chaos-bytes").appendChild(cell);
+    cells.push(cell);
+  }
+
+  function sub(n) {
+    return String(n).split("").map(function (c) { return SUBSCRIPTS[Number(c)]; }).join("");
+  }
+
+  // xs[0] is the start value; xs[n] is the value after n steps.
+  function logisticOrbit(r, x0, n) {
+    var xs = new Float64Array(n + 1);
+    xs[0] = x0;
+    for (var i = 1; i <= n; i++) xs[i] = r * xs[i - 1] * (1 - xs[i - 1]);
+    return xs;
+  }
+
+  function chaosByte(x) {
+    return Math.floor(x * 1e12) % 256;
+  }
+
+  function params() {
+    return { r: Number(rIn.value), x0: Number(xIn.value) };
+  }
+
+  function drawCobweb(p, xs) {
+    var L = 36, T = 10, W = 290, H = 290;
+    function X(v) { return L + v * W; }
+    function Y(v) { return T + (1 - v) * H; }
+    cobweb.replaceChildren();
+    [0, 0.5, 1].forEach(function (t) {
+      svgEl("line", { x1: X(t), y1: Y(0), x2: X(t), y2: Y(1), "class": "grid-line" }, cobweb);
+      svgEl("line", { x1: X(0), y1: Y(t), x2: X(1), y2: Y(t), "class": "grid-line" }, cobweb);
+      svgText(cobweb, X(t), Y(0) + 16, String(t), "middle");
+      svgText(cobweb, X(0) - 8, Y(t) + 4, String(t), "end");
+    });
+    svgText(cobweb, X(0.5), Y(0) + 31, "xₙ", "middle");
+    svgText(cobweb, X(0) - 8, Y(1) - 2, "xₙ₊₁", "end").setAttribute("dy", "-6");
+    svgEl("line", { x1: X(0), y1: Y(0), x2: X(1), y2: Y(1), "class": "diag" }, cobweb);
+    var curve = "";
+    for (var k = 0; k <= 160; k++) {
+      var u = k / 160;
+      curve += (k ? "L" : "M") + X(u).toFixed(1) + " " + Y(p.r * u * (1 - u)).toFixed(1);
+    }
+    svgEl("path", { d: curve, "class": "curve" }, cobweb);
+    if (step > 0) {
+      // Each step is two segments: up to the curve, then across to the diagonal.
+      var web = "M" + X(xs[0]).toFixed(1) + " " + Y(0).toFixed(1);
+      for (var s = 0; s < step; s++) {
+        web += "L" + X(xs[s]).toFixed(1) + " " + Y(xs[s + 1]).toFixed(1);
+        web += "L" + X(xs[s + 1]).toFixed(1) + " " + Y(xs[s + 1]).toFixed(1);
+      }
+      svgEl("path", { d: web, "class": "web" }, cobweb);
+    }
+    svgEl("circle", { cx: X(xs[0]), cy: Y(0), r: 4.5, "class": "pt-start" }, cobweb);
+    if (step > 0) svgEl("circle", { cx: X(xs[step]), cy: Y(xs[step]), r: 5, "class": "pt-now" }, cobweb);
+  }
+
+  function drawReadout(xs) {
+    var stepEl = byId("chaos-ro-step");
+    var valueEl = byId("chaos-ro-value");
+    var noteEl = byId("chaos-ro-note");
+    valueEl.replaceChildren();
+    if (step === 0) {
+      stepEl.textContent = "Start";
+      valueEl.textContent = "x" + sub(0) + " = " + xs[0].toFixed(6);
+      noteEl.textContent = "This value is part of the key. Press Next step to compute x" + sub(1) + ".";
+      return;
+    }
+    stepEl.textContent = "Step " + step + " of " + MAX_STEPS;
+    valueEl.append("x" + sub(step) + " = " + xs[step].toFixed(6) + "  →  ");
+    var b = document.createElement("span");
+    b.className = "ro-byte";
+    b.textContent = "byte " + chaosByte(xs[step]);
+    valueEl.append(b);
+    noteEl.textContent = step < MAX_STEPS
+      ? "Computed from x" + sub(step - 1) + " = " + xs[step - 1].toFixed(6) + ". Step " + (step + 1) + " has to wait for this value."
+      : "Computed from x" + sub(step - 1) + " = " + xs[step - 1].toFixed(6) + ". This is the last step shown.";
+  }
+
+  function drawBytes(xs) {
+    for (var i = 0; i < MAX_STEPS; i++) {
+      var c = cells[i];
+      if (i < step) {
+        var v = chaosByte(xs[i + 1]);
+        c.className = "byte" + (i === step - 1 ? " latest" : "");
+        c.textContent = String(v);
+        E.shade(c, v);
+      } else {
+        c.className = "byte empty";
+        c.textContent = "";
+        E.unshade(c);
+      }
+    }
+  }
+
+  function drawSensitivity(p) {
+    var N = 40;
+    var other = p.x0 + 1e-6 <= 0.999 ? p.x0 + 1e-6 : p.x0 - 1e-6;
+    var a = logisticOrbit(p.r, p.x0, N);
+    var b = logisticOrbit(p.r, other, N);
+    var L = 40, T = 28, W = 584, H = 156;
+    function X(n) { return L + (n / N) * W; }
+    function Y(v) { return T + (1 - v) * H; }
+    sens.replaceChildren();
+    [0, 0.5, 1].forEach(function (t) {
+      svgEl("line", { x1: L, x2: L + W, y1: Y(t), y2: Y(t), "class": "grid-line" }, sens);
+      svgText(sens, L - 8, Y(t) + 4, String(t), "end");
+    });
+    [0, 10, 20, 30, 40].forEach(function (n) {
+      svgText(sens, X(n), T + H + 18, String(n), "middle");
+    });
+    svgText(sens, L + W / 2, T + H + 38, "Step n", "middle");
+    var apart = -1;
+    for (var n = 0; n <= N; n++) {
+      if (Math.abs(a[n] - b[n]) > 0.1) { apart = n; break; }
+    }
+    if (apart >= 0) {
+      svgEl("line", { x1: X(apart), x2: X(apart), y1: T - 8, y2: T + H, "class": "mark-line" }, sens);
+      var right = X(apart) > L + W - 150;
+      svgText(sens, X(apart) + (right ? -6 : 6), T - 12, "Apart from step " + apart, right ? "end" : "start", "mark-text");
+    }
+    function path(xs) {
+      var d = "";
+      for (var n = 0; n <= N; n++) d += (n ? "L" : "M") + X(n).toFixed(1) + " " + Y(xs[n]).toFixed(1);
+      return d;
+    }
+    svgEl("path", { d: path(b), "class": "line-b" }, sens);
+    svgEl("path", { d: path(a), "class": "line-a" }, sens);
+    byId("chaos-sens-status").textContent = apart >= 0
+      ? "They match until step " + apart + ". After that the two keystreams have nothing in common."
+      : "The two runs never separate. At this r the map settles into a repeating cycle, so a nearby key gives almost the same keystream.";
+  }
+
+  function drawImages(p) {
+    var xs = logisticOrbit(p.r, p.x0, PIXELS);
+    var ks = new Uint8Array(PIXELS);
+    var ct = new Uint8Array(PIXELS);
+    var back = new Uint8Array(PIXELS);
+    var seen = new Set();
+    var same = 0;
+    for (var i = 0; i < PIXELS; i++) {
+      ks[i] = chaosByte(xs[i + 1]);
+      ct[i] = PLAINTEXT[i] ^ ks[i];
+      back[i] = ct[i] ^ ks[i];
+      seen.add(ks[i]);
+      if (back[i] === PLAINTEXT[i]) same++;
+    }
+    [PLAINTEXT, ks, ct, back].forEach(function (bytes, k) { E.paintImage(canvases[k], bytes); });
+    var status = byId("chaos-status");
+    // Below about 64 distinct values the map is periodic and the image shows through.
+    if (seen.size < 64) {
+      status.className = "status warn";
+      status.textContent = "Weak setting. The keystream only uses " + seen.size + " different byte values, so the shapes show through the ciphertext. Decryption still returns " + same + " of " + PIXELS + " pixels.";
+    } else {
+      status.className = "status ok";
+      status.textContent = "Decryption returns " + same + " of " + PIXELS + " pixels unchanged.";
+    }
+  }
+
+  function renderSteps() {
+    var p = params();
+    var xs = logisticOrbit(p.r, p.x0, MAX_STEPS);
+    drawCobweb(p, xs);
+    drawReadout(xs);
+    drawBytes(xs);
+    stepBtn.disabled = step >= MAX_STEPS;
+  }
+
+  function renderAll() {
+    var p = params();
+    byId("chaos-r-out").textContent = p.r.toFixed(3);
+    byId("chaos-x-out").textContent = p.x0.toFixed(3);
+    renderSteps();
+    drawSensitivity(p);
+    drawImages(p);
+  }
+
+  function stopPlay() {
+    if (timer) clearInterval(timer);
+    timer = null;
+    playBtn.textContent = "Play";
+  }
+
+  stepBtn.addEventListener("click", function () {
+    stopPlay();
+    if (step < MAX_STEPS) step++;
+    renderSteps();
+  });
+  playBtn.addEventListener("click", function () {
+    if (timer) { stopPlay(); return; }
+    if (step >= MAX_STEPS) step = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(function () {
+      step++;
+      renderSteps();
+      if (step >= MAX_STEPS) stopPlay();
+    }, 280);
+  });
+  byId("chaos-reset").addEventListener("click", function () {
+    stopPlay();
+    step = 0;
+    renderSteps();
+  });
+  rIn.addEventListener("input", renderAll);
+  xIn.addEventListener("input", renderAll);
+  renderAll();
+})();
+</script>
+</body>
+</html>

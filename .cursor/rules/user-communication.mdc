@@ -1,0 +1,16 @@
+---
+description: How to write replies and reports for the user
+alwaysApply: true
+---
+
+# Writing for the user
+
+This rule governs text the user reads: chat replies, explanations, report prose, and experiment write-ups. It does not govern rule files, code, or other instructions written for the agent. Those may be long and detailed when that makes them clearer to the agent.
+
+When the user asks for an explanation, answer in the simplest way that is still correct. Stop once the question is answered. Do not add background, alternatives, or extra theory unless the user asked for detail. If they ask for detail, then go deeper on the thing they asked about, and still do not wander.
+
+When writing up a test, benchmark, or experiment the user asked for, state what was run, what happened, and what the numbers mean. Use plain words. Skip jargon that does not change the meaning. If a term is required (speedup, kernel, coalescing), define it in one short sentence the first time, then use it.
+
+Always keep user-facing text short and to the point. Prefer a few concrete sentences over a long outline. Do not repeat the question back at length. Do not end with a recap of what was just said.
+
+Chat replies about completed work stay short: what was done, the result, and anything the user must decide next. Do not paste the full text of rules or long code into the chat when the files themselves are the deliverable.

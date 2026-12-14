@@ -1,0 +1,43 @@
+---
+description: Every topic the user asks to have explained gets its own page in explainers/ and a card on explainers/index.html
+alwaysApply: true
+---
+
+# Explainer pages
+
+When the user asks for a topic to be explained with a visual or interactive demo, add it to `explainers/`. One topic is one HTML page. Never put a new topic inside an existing page, and never merge topics into one file.
+
+## Layout
+
+```text
+explainers/
+  index.html      home page: one card per topic, grouped under headings
+  style.css       the only stylesheet; every page links it
+  common.js       topic list for the sidebar, plus shared helpers (Explainers.*)
+  aes128.js       shared AES-128; load only on pages that need it
+  <topic-id>.html one page per topic
+```
+
+## Adding a topic: all three steps, every time
+
+1. Create `explainers/<topic-id>.html`. The id is lowercase with hyphens. Copy the shell of an existing topic page: `<link rel="stylesheet" href="style.css">`, `<body data-topic="<topic-id>">`, the same sidebar markup (`.brand` link to `index.html` and an empty `<nav id="nav">`), one `<section class="topic t-...">` in `<main>`, then `<script src="common.js"></script>` and the page's own script.
+2. Add a card for it in `explainers/index.html`, inside the right `home-group` (create a new `home-group` with an `<h2>` if the topic starts a new group):
+
+   ```html
+   <a class="card t-chaos" href="<topic-id>.html">
+     <span class="card-title"><span class="dot"></span>Title</span>
+     <p class="card-sum">One sentence on what the page shows.</p>
+     <span class="card-go">Open →</span>
+   </a>
+   ```
+3. Add `{ id, group, title, theme }` to `TOPICS` in `explainers/common.js` so the sidebar lists the page on every page. Use the same group name as the card's heading.
+
+## Keeping files small
+
+- Styles go in `style.css` only. No `<style>` blocks in pages. A new colour theme is a new `--name` / `--name-soft` pair in both light and dark `:root` blocks plus a `.t-name` class.
+- Code used by more than one page goes in `common.js` (or its own shared `.js` file, like `aes128.js`). Code used by one page stays in that page's script.
+- If one page's script grows past roughly 300 lines, move it to `<topic-id>.js` next to the page.
+
+## Before calling it done
+
+Syntax-check every script with `node --check`. Open the home page and the new page (a headless Edge screenshot is fine) and check that the card, the sidebar entry, and the visuals all appear. Then tell the user, briefly, what the page shows.

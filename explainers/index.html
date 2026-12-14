@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explainers · CUDA image encryption</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-topic="home">
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="brand-name">Explainers</span>
+      <span class="brand-sub">CUDA image encryption</span>
+    </a>
+    <nav id="nav" aria-label="Topics"></nav>
+  </aside>
+
+  <main>
+    <section class="topic">
+      <header class="topic-head">
+        <h1>Explainers</h1>
+        <p class="lead">Interactive notes for the CUDA image-encryption project. Each topic has controls you can move to watch the idea work.</p>
+      </header>
+
+      <!-- One card per topic page. Cards in the same group share one home-group. -->
+      <section class="home-group">
+        <h2>Keystream generators</h2>
+        <div class="cards">
+          <a class="card t-chaos" href="chaotic-map.html">
+            <span class="card-title"><span class="dot"></span>Chaotic map</span>
+            <p class="card-sum">How one formula, run step by step, turns a key into a row of bytes.</p>
+            <span class="card-go">Open →</span>
+          </a>
+          <a class="card t-ctr" href="counter-mode.html">
+            <span class="card-title"><span class="dot"></span>Counter mode</span>
+            <p class="card-sum">How a block cipher encrypts a counter, so every block of pixels gets its own keystream.</p>
+            <span class="card-go">Open →</span>
+          </a>
+          <a class="card t-gpu" href="gpu-race.html">
+            <span class="card-title"><span class="dot"></span>Which one fits a GPU</span>
+            <p class="card-sum">Both generators side by side, with as many threads as you choose.</p>
+            <span class="card-go">Open →</span>
+          </a>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script src="common.js"></script>
+</body>
+</html>

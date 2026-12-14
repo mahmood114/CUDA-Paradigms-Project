@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which one fits a GPU · Explainers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-topic="gpu-race">
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="brand-name">Explainers</span>
+      <span class="brand-sub">CUDA image encryption</span>
+    </a>
+    <nav id="nav" aria-label="Topics"></nav>
+  </aside>
+
+  <main>
+    <section class="topic t-gpu">
+      <header class="topic-head">
+        <p class="tag"><span class="dot"></span>Keystream generators</p>
+        <h1>Which one fits a GPU</h1>
+        <p class="lead">Both lanes make 64 pieces of keystream. A chaotic map cannot start piece <var>n</var> until piece <var>n</var> − 1 is known, so extra threads wait. In counter mode every piece has its own counter, so every thread can work at once.</p>
+      </header>
+
+      <div class="panel">
+        <div class="controls align-end">
+          <label class="field">
+            <span class="field-top"><span>GPU threads</span><output id="race-threads-out"></output></span>
+            <input id="race-threads" type="range" min="0" max="6" step="1" value="3">
+          </label>
+          <div class="btn-row">
+            <button class="btn primary" id="race-run" type="button">Run</button>
+            <button class="btn" id="race-reset" type="button">Reset</button>
+          </div>
+        </div>
+
+        <div class="lanes">
+          <div class="lane t-chaos">
+            <h3><span class="dot"></span>Chaotic map</h3>
+            <p class="lane-status" id="race-chaos-status"></p>
+            <div class="cell-grid" id="race-chaos-cells" role="img" aria-label="Progress of the chaotic map lane"></div>
+          </div>
+          <div class="lane t-ctr">
+            <h3><span class="dot"></span>Counter mode</h3>
+            <p class="lane-status" id="race-ctr-status"></p>
+            <div class="cell-grid" id="race-ctr-cells" role="img" aria-label="Progress of the counter mode lane"></div>
+          </div>
+        </div>
+        <div class="legend">
+          <span><span class="swatch-box" style="background: var(--muted)"></span>Finished</span>
+          <span><span class="swatch-box" style="outline: 2px solid var(--ink); outline-offset: -2px"></span>Worked on this tick</span>
+        </div>
+
+        <div class="bars">
+          <p class="mini-label">Ticks to finish</p>
+          <div class="bar-row t-chaos">
+            <span>Chaotic map</span>
+            <div class="bar-track"><div class="bar-fill" id="race-bar-chaos"></div></div>
+            <span class="bar-num" id="race-num-chaos"></span>
+          </div>
+          <div class="bar-row t-ctr">
+            <span>Counter mode</span>
+            <div class="bar-track"><div class="bar-fill" id="race-bar-ctr"></div></div>
+            <span class="bar-num" id="race-num-ctr"></span>
+          </div>
+        </div>
+        <p class="footnote">A model, not a measurement. One tick is one piece of work per thread: one byte for the chaotic map, one 16-byte block for counter mode. A real GPU runs thousands of threads.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var byId = window.Explainers.byId;
+  var THREADS = [1, 2, 4, 8, 16, 32, 64];
+  var UNITS = 64;
+  var threadIn = byId("race-threads");
+  var runBtn = byId("race-run");
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var timer = null;
+  var tick = 0;
+  // The chaotic lane is serial: one unit per tick no matter how many threads exist.
+  var lanes = [makeLane("race-chaos", true), makeLane("race-ctr", false)];
+
+  function makeLane(id, serial) {
+    var cells = [];
+    for (var i = 0; i < UNITS; i++) {
+      var c = document.createElement("div");
+      c.className = "cell";
+      byId(id + "-cells").appendChild(c);
+      cells.push(c);
+    }
+    return { cells: cells, status: byId(id + "-status"), serial: serial, done: 0, busy: 0, from: 0, finished: 0 };
+  }
+
+  function threads() {
+    return THREADS[Number(threadIn.value)];
+  }
+
+  function paintLane(lane) {
+    for (var i = 0; i < UNITS; i++) {
+      var cls = "cell";
+      if (i < lane.done) cls += " done";
+      if (tick > 0 && !lane.finished && i >= lane.from && i < lane.done) cls += " now";
+      lane.cells[i].className = cls;
+    }
+    var t = threads();
+    if (lane.finished) lane.status.textContent = "Finished at tick " + lane.finished;
+    else if (tick === 0) lane.status.textContent = "Ready · " + t + (t === 1 ? " thread" : " threads");
+    else lane.status.textContent = "Tick " + tick + " · " + lane.busy + " of " + t + " threads busy";
+  }
+
+  function paintBars() {
+    var t = threads();
+    var totals = [UNITS, Math.ceil(UNITS / t)];
+    byId("race-bar-chaos").style.transform = "scaleX(" + totals[0] / UNITS + ")";
+    byId("race-bar-ctr").style.transform = "scaleX(" + totals[1] / UNITS + ")";
+    byId("race-num-chaos").textContent = totals[0] + (totals[0] === 1 ? " tick" : " ticks");
+    byId("race-num-ctr").textContent = totals[1] + (totals[1] === 1 ? " tick" : " ticks");
+    byId("race-threads-out").textContent = String(t);
+  }
+
+  function allFinished() {
+    return lanes.every(function (lane) { return lane.finished; });
+  }
+
+  function advance() {
+    tick++;
+    var t = threads();
+    lanes.forEach(function (lane) {
+      lane.from = lane.done;
+      if (lane.done < UNITS) {
+        lane.done = Math.min(UNITS, lane.done + (lane.serial ? 1 : t));
+        lane.busy = lane.done - lane.from;
+        if (lane.done === UNITS) lane.finished = tick;
+      }
+    });
+    lanes.forEach(paintLane);
+    if (allFinished()) stop("Run again");
+  }
+
+  function stop(label) {
+    if (timer) clearInterval(timer);
+    timer = null;
+    runBtn.textContent = label;
+  }
+
+  function reset() {
+    stop("Run");
+    tick = 0;
+    lanes.forEach(function (lane) {
+      lane.done = 0;
+      lane.busy = 0;
+      lane.from = 0;
+      lane.finished = 0;
+      paintLane(lane);
+    });
+  }
+
+  runBtn.addEventListener("click", function () {
+    if (timer) { stop("Resume"); return; }
+    if (allFinished()) reset();
+    if (reduceMotion) {
+      while (!allFinished()) advance();
+      return;
+    }
+    runBtn.textContent = "Pause";
+    timer = setInterval(advance, 70);
+  });
+  byId("race-reset").addEventListener("click", reset);
+  threadIn.addEventListener("input", function () {
+    paintBars();
+    reset();
+  });
+  paintBars();
+  reset();
+})();
+</script>
+</body>
+</html>

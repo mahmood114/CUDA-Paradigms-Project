@@ -1,0 +1,50 @@
+---
+description: CS521 course project requirements and the chosen topic
+alwaysApply: true
+---
+
+# CS521 course project
+
+Kuwait University, CS521 Programming Paradigms, Fall 2026/2027.
+
+The project uses one parallel programming framework to speed up a naive sequential implementation of one algorithm, on synthetic and/or real data. This repository has already chosen both:
+
+- Algorithm: image encryption and decryption.
+- Parallel framework: CUDA (CUDA C++). The sequential version runs on the CPU. The improved version runs the same algorithm on an NVIDIA GPU with CUDA.
+
+Do not switch the algorithm or the framework unless the user explicitly says so. The specific cipher (for example XOR, block cipher, or chaos-based) is not chosen yet. Do not invent or lock a cipher until the user chooses one. Sequential and parallel code must implement that same cipher, on the same images, so the comparison is fair.
+
+## What must be delivered
+
+- A report of 15–20 pages, written in LaTeX. Submit both the LaTeX source and the PDF.
+- The report is due one week before the end of the semester. The presentation file is submitted with the report on Moodle before December 6, 2026.
+- Source code that is well structured and commented, plus a README.
+- Submit the source code and the report on Moodle and on GitHub.
+- An in-class presentation, and a demo of the original sequential implementation and the improved parallel implementation.
+
+## Report contents
+
+The report is a scientific report in the student's own words. Direct copying from the internet or any other source is not allowed. Read sources, then write an original description and point of view. Cite them. Include a references list.
+
+Required structure:
+
+- Cover page with the course and the group details.
+- Table of contents.
+- Chapters, not one undifferentiated document.
+- The selected parallel paradigm (CUDA): what it is and how it is used here.
+- Syntax and semantics of the selected language (CUDA C++), with examples.
+- Explanation of the sequential algorithm and the parallel algorithm.
+- A comparative performance study of the sequential and parallel implementations.
+- How to run the source code, with sample runs.
+- Examples, tables, and figures wherever they make a result clearer.
+- References.
+- Appendices. The source code is an appendix of the report.
+
+## Code and README
+
+- Code is structured, readable, and commented. Comments explain non-obvious decisions, especially kernel launches, memory layout, and encryption steps. Do not comment every obvious line.
+- The README explains how to install the CUDA framework, which libraries are needed, how to build, and how to run every program. A person who has the repo and a CUDA machine must be able to follow the README without asking the author.
+
+## Writing the report for the user
+
+The report must still contain every section above. Inside those sections, prose follows the user-communication rule: direct, concrete, and free of filler. Define a technical term when the course topic requires it, then use it. Do not pad the page count with repeated explanations.
