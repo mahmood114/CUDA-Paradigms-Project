@@ -1,0 +1,11 @@
+# Build tree
+build/
+
+# Editor files
+.vs/
+.vscode/
+*.swp
+
+# Images written by the programs (inputs in data/ are kept)
+*_encrypted.ppm
+*_decrypted.ppm

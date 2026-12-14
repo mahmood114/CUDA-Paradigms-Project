@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headers · Explainers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-topic="headers">
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="brand-name">Explainers</span>
+      <span class="brand-sub">CUDA image encryption</span>
+    </a>
+    <nav id="nav" aria-label="Topics"></nav>
+  </aside>
+
+  <main>
+    <section class="topic t-hdr" id="topic">
+      <header class="topic-head">
+        <p class="tag"><span class="dot"></span>How the code is split</p>
+        <h1>Headers</h1>
+        <p class="lead">A header lists the names another file is allowed to use. It does not contain the steps. The matching <code>.cpp</code> file contains the steps. The other file pastes the list in with <code>#include</code>, then calls a name from that list.</p>
+      </header>
+
+      <div class="panel">
+        <h2>Three headers in this project</h2>
+        <p class="sub">Pick a header, then pick a name inside it. Drop the <code>#include</code> to see what the caller loses.</p>
+        <div class="btn-row" id="hdr-jobs"></div>
+      </div>
+
+      <div class="panel">
+        <div class="block-nav">
+          <button class="btn" id="hdr-toggle" type="button" aria-pressed="true">Drop the #include</button>
+        </div>
+        <div class="file-row">
+          <article class="file-card on" id="hdr-caller">
+            <div class="file-name" id="hdr-caller-name">main.cpp<small>the file that wants to call</small></div>
+            <div class="file-body">
+              <code class="include-line" id="hdr-include"></code>
+              <code class="call-line" id="hdr-call"></code>
+            </div>
+          </article>
+          <div class="file-link" id="hdr-link-include">
+            <span class="arrow" aria-hidden="true">→</span>
+            <span id="hdr-link-label">include</span>
+          </div>
+          <article class="file-card on" id="hdr-promise">
+            <div class="file-name" id="hdr-header-name">image.hpp<small>the promise: names only</small></div>
+            <div class="file-body" id="hdr-promises"></div>
+          </article>
+          <div class="file-link">
+            <span class="arrow" aria-hidden="true">→</span>
+            <span>steps</span>
+          </div>
+          <article class="file-card">
+            <div class="file-name" id="hdr-source-name">image.cpp<small>compiled once</small></div>
+            <div class="file-body">
+              <ol class="step-list" id="hdr-steps"></ol>
+            </div>
+          </article>
+        </div>
+        <p class="status" id="hdr-status" aria-live="polite"></p>
+        <p class="footnote">Each <code>.cpp</code> also includes its own header, so the promise and the steps stay the same shape. <code>encrypt_cpu.cpp</code> includes <code>aes128.hpp</code> as well, which is why it may ask AES to scramble one block without copying those steps.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var byId = window.Explainers.byId;
+
+  var JOBS = [
+    {
+      caller: "main.cpp",
+      callerNote: "the file that wants to call",
+      header: "image.hpp",
+      source: "image.cpp",
+      type: { name: "Image", mean: "width, height, channels, and the pixel bytes" },
+      functions: [
+        {
+          sig: "load_ppm(path, image, error)",
+          call: "load_ppm(input_path, image, error);",
+          mean: "Open a PPM or PGM and fill the image.",
+          steps: [
+            "Open the file.",
+            "Read the kind of picture, the width, and the height.",
+            "Read the pixel bytes into the image."
+          ]
+        },
+        {
+          sig: "save_ppm(path, image, error)",
+          call: "save_ppm(output_path, image, error);",
+          mean: "Write the image back out as a PPM or PGM.",
+          steps: [
+            "Write the kind of picture, the width, and the height.",
+            "Write the pixel bytes."
+          ]
+        }
+      ]
+    },
+    {
+      caller: "encrypt_cpu.cpp",
+      callerNote: "walks the picture, and calls AES",
+      header: "aes128.hpp",
+      source: "aes128.cpp",
+      functions: [
+        {
+          sig: "expand_key(key, round_keys)",
+          call: "expand_key(key, round_keys);",
+          mean: "Turn the 16-byte key into the 11 round keys.",
+          steps: [
+            "Start from the 16-byte key.",
+            "Build the 176 bytes of round keys the ten rounds will use."
+          ]
+        },
+        {
+          sig: "encrypt_block(round_keys, in, out)",
+          call: "encrypt_block(round_keys, counter, keystream);",
+          mean: "Scramble one 16-byte block.",
+          steps: [
+            "Take one 16-byte block.",
+            "Run the ten AES rounds with the round keys.",
+            "Write the 16 scrambled bytes."
+          ]
+        }
+      ]
+    },
+    {
+      caller: "main.cpp",
+      callerNote: "encrypt or decrypt the loaded picture",
+      header: "encrypt_cpu.hpp",
+      source: "encrypt_cpu.cpp",
+      functions: [
+        {
+          sig: "make_counter_block(nonce, index, block)",
+          call: "make_counter_block(nonce, index, counter);",
+          mean: "Build the counter for chunk number index.",
+          steps: [
+            "Copy the 12-byte nonce into the block.",
+            "Write the chunk number into the last 4 bytes."
+          ]
+        },
+        {
+          sig: "encrypt_cpu(in, out, length, key, nonce)",
+          call: "encrypt_cpu(pixels, pixels, size, key, nonce);",
+          mean: "Encrypt every byte of the picture.",
+          steps: [
+            "Expand the key once.",
+            "For each 16-byte chunk, build its counter and encrypt that counter.",
+            "XOR the result with the picture bytes."
+          ]
+        },
+        {
+          sig: "decrypt_cpu(in, out, length, key, nonce)",
+          call: "decrypt_cpu(pixels, pixels, size, key, nonce);",
+          mean: "The same steps. XOR again brings the original back.",
+          steps: [
+            "Run the same steps as encrypt_cpu.",
+            "The same keystream XOR undoes the first XOR."
+          ]
+        }
+      ]
+    }
+  ];
+
+  var job = 0;
+  var fn = 0;
+  var included = true;
+
+  var jobsEl = byId("hdr-jobs");
+  JOBS.forEach(function (item, i) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn";
+    b.dataset.job = String(i);
+    b.textContent = item.header;
+    jobsEl.appendChild(b);
+  });
+
+  function render() {
+    var item = JOBS[job];
+    var current = item.functions[fn];
+
+    jobsEl.querySelectorAll("button").forEach(function (b, i) {
+      var on = i === job;
+      b.className = "btn" + (on ? " primary" : "");
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+
+    byId("hdr-caller-name").innerHTML = item.caller + "<small>" + item.callerNote + "</small>";
+    byId("hdr-header-name").innerHTML = item.header + "<small>the promise: names only</small>";
+    byId("hdr-source-name").innerHTML = item.source + "<small>compiled once</small>";
+
+    var includeEl = byId("hdr-include");
+    includeEl.textContent = '#include "' + item.header + '"';
+    includeEl.className = "include-line" + (included ? "" : " off");
+
+    var callEl = byId("hdr-call");
+    callEl.textContent = current.call;
+    callEl.className = "call-line" + (included ? "" : " bad");
+
+    var link = byId("hdr-link-include");
+    link.className = "file-link" + (included ? "" : " off");
+    byId("hdr-link-label").textContent = included ? "include" : "no include";
+
+    var box = byId("hdr-promises");
+    box.innerHTML = "";
+    if (item.type) {
+      var typeLine = document.createElement("p");
+      typeLine.className = "type-line";
+      typeLine.innerHTML = "<strong>" + item.type.name + "</strong><span>" + item.type.mean + "</span>";
+      box.appendChild(typeLine);
+    }
+    item.functions.forEach(function (f, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "promise" + (i === fn ? " picked" : "");
+      b.setAttribute("aria-pressed", i === fn ? "true" : "false");
+      b.dataset.fn = String(i);
+      var sig = document.createElement("span");
+      sig.className = "promise-sig";
+      sig.textContent = f.sig;
+      var mean = document.createElement("span");
+      mean.className = "promise-mean";
+      mean.textContent = f.mean;
+      b.appendChild(sig);
+      b.appendChild(mean);
+      box.appendChild(b);
+    });
+
+    var steps = byId("hdr-steps");
+    steps.innerHTML = "";
+    current.steps.forEach(function (text) {
+      var li = document.createElement("li");
+      li.textContent = text;
+      steps.appendChild(li);
+    });
+
+    var toggle = byId("hdr-toggle");
+    toggle.textContent = included ? "Drop the #include" : "Put the #include back";
+    toggle.setAttribute("aria-pressed", included ? "true" : "false");
+
+    var status = byId("hdr-status");
+    var name = current.sig.slice(0, current.sig.indexOf("("));
+    if (included) {
+      status.className = "status ok";
+      status.textContent = item.caller + " includes " + item.header + ", so it may call " + name + ". The steps stay in " + item.source + ".";
+    } else {
+      status.className = "status warn";
+      status.textContent = item.caller + " has no #include \"" + item.header + "\". The name " + name + " is unknown here, so the compiler stops.";
+    }
+  }
+
+  jobsEl.addEventListener("click", function (ev) {
+    var b = ev.target.closest("button");
+    if (!b) return;
+    job = Number(b.dataset.job);
+    fn = 0;
+    included = true;
+    render();
+  });
+
+  byId("hdr-promises").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button");
+    if (!b) return;
+    fn = Number(b.dataset.fn);
+    render();
+  });
+
+  byId("hdr-toggle").addEventListener("click", function () {
+    included = !included;
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

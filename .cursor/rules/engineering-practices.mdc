@@ -7,6 +7,26 @@ alwaysApply: true
 
 Use best practices for every task in this repo: code, file layout, build, README, experiments, and the report. Match the practice to the task. Do not leave work that only the author can build or explain.
 
+For the actual project source, “best practice” means correct course code that reads like a student wrote it. See “Student-looking project code” below. That voice does not apply to `explainers/` or to helper scripts.
+
+## Student-looking project code
+
+When writing the project itself (`src/`, `include/`, the build files, and the programs the report describes), write it the way a careful CS521 student would, not the way a senior engineer or a polished code generator would. The student is using CUDA for a course project. The code should look like that.
+
+This does not apply to `explainers/` or to helper scripts. Those can stay as structured as they need to be.
+
+Keep the code correct. Do not add bugs, skip checks, or weaken the cipher so it looks “human.” A submission that fails `decrypt(encrypt(image)) == image` is a wrong submission. Simple structure, still right.
+
+Write it this way:
+
+- Straight steps a classmate can follow: load, copy, launch, copy back, check. Do not wrap that in a framework, a class hierarchy, or a generic utility layer.
+- Names a student would pick (`encrypt_cpu`, `d_image`, `block_size`). Not library-style names (`ImageEncryptionPipeline`, `DeviceBufferGuard`).
+- Short comments in plain sentences on the kernel layout and the cipher step. Not a documentation block on every function, and not a comment that only repeats the line.
+- One obvious way to do each step. Skip templates, extra macros beyond `CUDA_CHECK`, custom error types, and helpers that exist only to look finished.
+- The CUDA rules still apply: checks after every runtime call and kernel launch, coalesced access, buffers allocated outside the timed loop, and an exact match against the sequential result. Those are part of doing the assignment correctly. Do not add further tuning the student would not have measured and kept.
+
+Avoid the usual signs of generated code: the same comment shape on every function, a helper used only once, and more layers than the assignment needs.
+
 ## Layout
 
 Keep this shape unless the user changes it. Do not add folders that have no role.

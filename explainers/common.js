@@ -8,7 +8,8 @@ window.Explainers = (function () {
   var TOPICS = [
     { id: "chaotic-map", group: "Keystream generators", title: "Chaotic map", theme: "t-chaos" },
     { id: "counter-mode", group: "Keystream generators", title: "Counter mode", theme: "t-ctr" },
-    { id: "gpu-race", group: "Keystream generators", title: "Which one fits a GPU", theme: "t-gpu" }
+    { id: "gpu-race", group: "Keystream generators", title: "Which one fits a GPU", theme: "t-gpu" },
+    { id: "headers", group: "How the code is split", title: "Headers", theme: "t-hdr" }
   ];
 
   var SIZE = 32;

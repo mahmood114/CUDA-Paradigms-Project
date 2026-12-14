@@ -14,6 +14,8 @@
   --ctr-soft: #dcf2ee;
   --gpu: #b45309;
   --gpu-soft: #fbeedd;
+  --hdr: #1d4ed8;
+  --hdr-soft: #e7eefe;
   --other: #dc5a2c;
   --warn-bg: #fdf3e2;
   --warn-ink: #8a4b06;
@@ -36,6 +38,8 @@
     --ctr-soft: #14312d;
     --gpu: #f0a54a;
     --gpu-soft: #3a2a14;
+    --hdr: #8eb0ff;
+    --hdr-soft: #1c2740;
     --other: #ff8a5c;
     --warn-bg: #352611;
     --warn-ink: #f5c27a;
@@ -58,6 +62,7 @@ var { font-style: italic; }
 .t-chaos { --accent: var(--chaos); --accent-soft: var(--chaos-soft); }
 .t-ctr { --accent: var(--ctr); --accent-soft: var(--ctr-soft); }
 .t-gpu { --accent: var(--gpu); --accent-soft: var(--gpu-soft); }
+.t-hdr { --accent: var(--hdr); --accent-soft: var(--hdr-soft); }
 
 /* Layout and sidebar */
 
@@ -270,6 +275,107 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .bar-num { font-family: var(--mono); font-size: 13px; text-align: right; }
 .footnote { margin: 18px 0 0; font-size: 13px; color: var(--muted); max-width: 72ch; }
 
+/* Header explainer: caller, promise, steps */
+
+.file-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1.15fr) 72px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+.file-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 650;
+  text-align: center;
+  line-height: 1.25;
+}
+.file-link .arrow { font-size: 18px; line-height: 1; }
+.file-link.off { color: var(--other); }
+.file-card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.file-card.on { border-color: var(--accent); }
+.file-name {
+  padding: 8px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.file-name small {
+  display: block;
+  margin-top: 1px;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.file-body { padding: 10px; }
+.include-line, .call-line {
+  display: block;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.call-line { margin-top: 8px; }
+.include-line.off { color: var(--muted); text-decoration: line-through; }
+.call-line.bad { background: var(--warn-bg); color: var(--warn-ink); }
+.type-line {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 12.5px;
+}
+.type-line strong { font-family: var(--mono); font-weight: 650; }
+.type-line span { display: block; color: var(--muted); font-size: 12px; }
+.promise {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+  text-align: left;
+}
+.promise:last-child { margin-bottom: 0; }
+.promise-sig { font-family: var(--mono); font-size: 12px; }
+.promise-mean {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.promise.picked {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.promise.picked .promise-mean { color: inherit; }
+.step-list { margin: 0; padding-left: 18px; font-size: 13px; }
+.step-list li { margin: 0 0 6px; }
+.step-list li:last-child { margin-bottom: 0; }
+
 /* Home page cards */
 
 .home-group { margin-top: 30px; }
@@ -297,6 +403,9 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
   .split { grid-template-columns: minmax(0, 1fr); }
   .images { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lanes { grid-template-columns: minmax(0, 1fr); }
+  .file-row { grid-template-columns: minmax(0, 1fr); }
+  .file-link { flex-direction: row; min-height: 28px; }
+  .file-link .arrow { transform: rotate(90deg); }
 }
 
 @media (max-width: 760px) {
