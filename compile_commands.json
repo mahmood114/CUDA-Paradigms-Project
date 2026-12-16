@@ -1,0 +1,26 @@
+[
+{
+  "directory": "C:/Users/114ma/OneDrive/Documenti/GitHub/CUDA-Paradigms-Project/build",
+  "command": "C:\\PROGRA~2\\MICROS~2\\18\\BUILDT~1\\VC\\Tools\\MSVC\\1451~1.362\\bin\\Hostx64\\x64\\cl.exe  /nologo /TP -IC:\\Users\\114ma\\OneDrive\\Documenti\\GitHub\\CUDA-Paradigms-Project\\include /DWIN32 /D_WINDOWS /GR /EHsc /Zi /Ob0 /Od /RTC1 -std:c++17 -MDd /W4 /FoCMakeFiles\\encrypt_cpu.dir\\src\\sequential\\main.cpp.obj /FdCMakeFiles\\encrypt_cpu.dir\\ /FS -c C:\\Users\\114ma\\OneDrive\\Documenti\\GitHub\\CUDA-Paradigms-Project\\src\\sequential\\main.cpp",
+  "file": "C:/Users/114ma/OneDrive/Documenti/GitHub/CUDA-Paradigms-Project/src/sequential/main.cpp",
+  "output": "C:/Users/114ma/OneDrive/Documenti/GitHub/CUDA-Paradigms-Project/build/CMakeFiles/encrypt_cpu.dir/src/sequential/main.cpp.obj"
+},
+{
+  "directory": "C:/Users/114ma/OneDrive/Documenti/GitHub/CUDA-Paradigms-Project/build",
+  "command": "C:\\PROGRA~2\\MICROS~2\\18\\BUILDT~1\\VC\\Tools\\MSVC\\1451~1.362\\bin\\Hostx64\\x64\\cl.exe  /nologo /TP -IC:\\Users\\114ma\\OneDrive\\Documenti\\GitHub\\CUDA-Paradigms-Project\\include /DWIN32 /D_WINDOWS /GR /EHsc /Zi /Ob0 /Od /RTC1 -std:c++17 -MDd /W4 /FoCMakeFiles\\encrypt_cpu.dir\\src\\sequential\\aes128.cpp.obj /FdCMakeFiles\\encrypt_cpu.dir\\ /FS -c C:\\Users\\114ma\\OneDrive\\Documenti\\GitHub\\CUDA-Paradigms-Project\\src\\sequential\\aes128.cpp",
+  "file": "C:/Users/114ma/OneDrive/Documenti/GitHub/CUDA-Paradigms-Project/src/sequential/aes128.cpp",
+  "output": "C:/Users/114ma/OneDrive/Documenti/GitHub/CUDA-Paradigms-Project/build/CMakeFiles/encrypt_cpu.dir/src/sequential/aes128.cpp.obj"
+},
+{
+  "directory": "C:/Users/114ma/OneDrive/Documenti/GitHub/CUDA-Paradigms-Project/build",
+  "command": "C:\\PROGRA~2\\MICROS~2\\18\\BUILDT~1\\VC\\Tools\\MSVC\\1451~1.362\\bin\\Hostx64\\x64\\cl.exe  /nologo /TP -IC:\\Users\\114ma\\OneDrive\\Documenti\\GitHub\\CUDA-Paradigms-Project\\include /DWIN32 /D_WINDOWS /GR /EHsc /Zi /Ob0 /Od /RTC1 -std:c++17 -MDd /W4 /FoCMakeFiles\\encrypt_cpu.dir\\src\\sequential\\encrypt_cpu.cpp.obj /FdCMakeFiles\\encrypt_cpu.dir\\ /FS -c C:\\Users\\114ma\\OneDrive\\Documenti\\GitHub\\CUDA-Paradigms-Project\\src\\sequential\\encrypt_cpu.cpp",
+  "file": "C:/Users/114ma/OneDrive/Documenti/GitHub/CUDA-Paradigms-Project/src/sequential/encrypt_cpu.cpp",
+  "output": "C:/Users/114ma/OneDrive/Documenti/GitHub/CUDA-Paradigms-Project/build/CMakeFiles/encrypt_cpu.dir/src/sequential/encrypt_cpu.cpp.obj"
+},
+{
+  "directory": "C:/Users/114ma/OneDrive/Documenti/GitHub/CUDA-Paradigms-Project/build",
+  "command": "C:\\PROGRA~2\\MICROS~2\\18\\BUILDT~1\\VC\\Tools\\MSVC\\1451~1.362\\bin\\Hostx64\\x64\\cl.exe  /nologo /TP -IC:\\Users\\114ma\\OneDrive\\Documenti\\GitHub\\CUDA-Paradigms-Project\\include /DWIN32 /D_WINDOWS /GR /EHsc /Zi /Ob0 /Od /RTC1 -std:c++17 -MDd /W4 /FoCMakeFiles\\encrypt_cpu.dir\\src\\sequential\\image.cpp.obj /FdCMakeFiles\\encrypt_cpu.dir\\ /FS -c C:\\Users\\114ma\\OneDrive\\Documenti\\GitHub\\CUDA-Paradigms-Project\\src\\sequential\\image.cpp",
+  "file": "C:/Users/114ma/OneDrive/Documenti/GitHub/CUDA-Paradigms-Project/src/sequential/image.cpp",
+  "output": "C:/Users/114ma/OneDrive/Documenti/GitHub/CUDA-Paradigms-Project/build/CMakeFiles/encrypt_cpu.dir/src/sequential/image.cpp.obj"
+}
+]
