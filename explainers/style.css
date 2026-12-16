@@ -16,6 +16,8 @@
   --gpu-soft: #fbeedd;
   --hdr: #1d4ed8;
   --hdr-soft: #e7eefe;
+  --cmake: #be185d;
+  --cmake-soft: #fde7f0;
   --other: #dc5a2c;
   --warn-bg: #fdf3e2;
   --warn-ink: #8a4b06;
@@ -40,6 +42,8 @@
     --gpu-soft: #3a2a14;
     --hdr: #8eb0ff;
     --hdr-soft: #1c2740;
+    --cmake: #fb7185;
+    --cmake-soft: #3f1522;
     --other: #ff8a5c;
     --warn-bg: #352611;
     --warn-ink: #f5c27a;
@@ -63,6 +67,7 @@ var { font-style: italic; }
 .t-ctr { --accent: var(--ctr); --accent-soft: var(--ctr-soft); }
 .t-gpu { --accent: var(--gpu); --accent-soft: var(--gpu-soft); }
 .t-hdr { --accent: var(--hdr); --accent-soft: var(--hdr-soft); }
+.t-cmake { --accent: var(--cmake); --accent-soft: var(--cmake-soft); }
 
 /* Layout and sidebar */
 
@@ -375,6 +380,45 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .step-list { margin: 0; padding-left: 18px; font-size: 13px; }
 .step-list li { margin: 0 0 6px; }
 .step-list li:last-child { margin-bottom: 0; }
+
+/* CMake explainer: the recipe and the generated folder */
+
+.recipe-line {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.recipe-line.new { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+.recipe-gap { height: 8px; }
+.build-item {
+  margin: 0 0 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+.build-item:last-child { margin-bottom: 0; }
+.build-item small {
+  display: block;
+  margin-top: 2px;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.build-item.missing {
+  border: 1px dashed var(--line);
+  background: transparent;
+  color: var(--muted);
+}
+.build-item.stale { background: var(--warn-bg); color: var(--warn-ink); }
+.build-item.stale small { color: inherit; }
+.formula code.pending { background: var(--accent-soft); color: var(--accent); }
 
 /* Home page cards */
 

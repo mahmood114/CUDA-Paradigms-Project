@@ -9,7 +9,8 @@ window.Explainers = (function () {
     { id: "chaotic-map", group: "Keystream generators", title: "Chaotic map", theme: "t-chaos" },
     { id: "counter-mode", group: "Keystream generators", title: "Counter mode", theme: "t-ctr" },
     { id: "gpu-race", group: "Keystream generators", title: "Which one fits a GPU", theme: "t-gpu" },
-    { id: "headers", group: "How the code is split", title: "Headers", theme: "t-hdr" }
+    { id: "headers", group: "How the code is split", title: "Headers", theme: "t-hdr" },
+    { id: "cmake", group: "How the code is split", title: "CMake and build", theme: "t-cmake" }
   ];
 
   var SIZE = 32;
