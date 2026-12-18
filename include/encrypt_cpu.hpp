@@ -4,10 +4,6 @@
 #include <cstddef>
 #include <cstdint>
 
-// Counter block for block number `index`: the 12-byte nonce, then the
-// index as a 4-byte big-endian number.
-void make_counter_block(const uint8_t nonce[12], uint32_t index, uint8_t block[16]);
-
 // AES-128 in counter mode on the CPU, one block after another.
 // `in` and `out` hold `length` bytes and may be the same buffer.
 // `length` does not need to be a multiple of 16.

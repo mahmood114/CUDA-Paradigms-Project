@@ -1,17 +1,6 @@
 #include "encrypt_cpu.hpp"
 #include "aes128.hpp"
 
-#include <cstring>
-
-void make_counter_block(const uint8_t nonce[12], uint32_t index, uint8_t block[16])
-{
-    memcpy(block, nonce, 12);
-    block[12] = (uint8_t)(index >> 24);
-    block[13] = (uint8_t)(index >> 16);
-    block[14] = (uint8_t)(index >> 8);
-    block[15] = (uint8_t)index;
-}
-
 void encrypt_cpu(const uint8_t *in, uint8_t *out, size_t length,
                  const uint8_t key[16], const uint8_t nonce[12])
 {
@@ -30,7 +19,7 @@ void encrypt_cpu(const uint8_t *in, uint8_t *out, size_t length,
         uint8_t counter[16];
         uint8_t keystream[16];
         make_counter_block(nonce, (uint32_t)b, counter);
-        encrypt_block(round_keys, counter, keystream);
+        encrypt_block(round_keys, sbox, counter, keystream);
 
         // The last block can be shorter than 16 bytes. It uses only the
         // first part of its keystream.

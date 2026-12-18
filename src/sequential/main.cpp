@@ -6,11 +6,10 @@
 
 #include "aes128.hpp"
 #include "encrypt_cpu.hpp"
+#include "hex.hpp"
 #include "image.hpp"
 
-#include <cctype>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -21,22 +20,6 @@ static void print_usage()
     printf("  encrypt_cpu check\n");
     printf("  encrypt_cpu encrypt <input.ppm> <output.ppm> <key: 32 hex digits> <nonce: 24 hex digits>\n");
     printf("  encrypt_cpu decrypt <input.ppm> <output.ppm> <key: 32 hex digits> <nonce: 24 hex digits>\n");
-}
-
-// Reads exactly num_bytes bytes written as 2 * num_bytes hex digits.
-static bool parse_hex(const std::string &text, uint8_t *out, size_t num_bytes)
-{
-    if (text.size() != 2 * num_bytes) {
-        return false;
-    }
-    for (size_t i = 0; i < num_bytes; i++) {
-        char pair[3] = { text[2 * i], text[2 * i + 1], '\0' };
-        if (!isxdigit((unsigned char)pair[0]) || !isxdigit((unsigned char)pair[1])) {
-            return false;
-        }
-        out[i] = (uint8_t)strtoul(pair, nullptr, 16);
-    }
-    return true;
 }
 
 // Known answers from the standards, plus a round trip on an odd length.
@@ -51,7 +34,7 @@ static bool run_checks()
     parse_hex("00112233445566778899aabbccddeeff", plain, 16);
     parse_hex("69c4e0d86a7b0430d8cdb78070b4c55a", expected, 16);
     expand_key(key, round_keys);
-    encrypt_block(round_keys, plain, result);
+    encrypt_block(round_keys, sbox, plain, result);
     bool ok = memcmp(result, expected, 16) == 0;
     printf("[%s] AES-128 block, FIPS-197 C.1\n", ok ? "PASS" : "FAIL");
     all_passed = all_passed && ok;
@@ -66,7 +49,7 @@ static bool run_checks()
     parse_hex("874d6191b620e3261bef6864990db6ce", expected, 16);
     expand_key(key, round_keys);
     make_counter_block(nonce, 0xfcfdfeffu, counter);
-    encrypt_block(round_keys, counter, keystream);
+    encrypt_block(round_keys, sbox, counter, keystream);
     for (int i = 0; i < 16; i++) {
         result[i] = plain[i] ^ keystream[i];
     }

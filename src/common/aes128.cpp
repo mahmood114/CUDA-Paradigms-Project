@@ -3,7 +3,8 @@
 #include <cstring>
 
 // AES S-box from FIPS-197, figure 7. Row is the high 4 bits, column the low 4 bits.
-static const uint8_t sbox[256] = {
+// Not static: encrypt_cpu passes it to encrypt_block, and the GPU code copies it.
+extern const uint8_t sbox[256] = {
     0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5, 0x30, 0x01, 0x67, 0x2b, 0xfe, 0xd7, 0xab, 0x76,
     0xca, 0x82, 0xc9, 0x7d, 0xfa, 0x59, 0x47, 0xf0, 0xad, 0xd4, 0xa2, 0xaf, 0x9c, 0xa4, 0x72, 0xc0,
     0xb7, 0xfd, 0x93, 0x26, 0x36, 0x3f, 0xf7, 0xcc, 0x34, 0xa5, 0xe5, 0xf1, 0x71, 0xd8, 0x31, 0x15,
@@ -21,12 +22,6 @@ static const uint8_t sbox[256] = {
     0xe1, 0xf8, 0x98, 0x11, 0x69, 0xd9, 0x8e, 0x94, 0x9b, 0x1e, 0x87, 0xe9, 0xce, 0x55, 0x28, 0xdf,
     0x8c, 0xa1, 0x89, 0x0d, 0xbf, 0xe6, 0x42, 0x68, 0x41, 0x99, 0x2d, 0x0f, 0xb0, 0x54, 0xbb, 0x16
 };
-
-// Multiply by 2 in GF(2^8). If the top bit falls off, reduce by the AES polynomial (0x11b).
-static uint8_t xtime(uint8_t a)
-{
-    return (uint8_t)((a << 1) ^ ((a & 0x80) ? 0x1b : 0x00));
-}
 
 void expand_key(const uint8_t key[16], uint8_t round_keys[176])
 {
@@ -56,73 +51,4 @@ void expand_key(const uint8_t key[16], uint8_t round_keys[176])
         round_keys[i + 2] = round_keys[i - 14] ^ t2;
         round_keys[i + 3] = round_keys[i - 13] ^ t3;
     }
-}
-
-// The state is 4x4 bytes stored column by column, the same order as the input:
-// byte (row r, column c) is state[r + 4 * c].
-
-static void add_round_key(uint8_t state[16], const uint8_t *round_key)
-{
-    for (int i = 0; i < 16; i++) {
-        state[i] ^= round_key[i];
-    }
-}
-
-static void sub_bytes(uint8_t state[16])
-{
-    for (int i = 0; i < 16; i++) {
-        state[i] = sbox[state[i]];
-    }
-}
-
-// Row r is rotated left by r places.
-static void shift_rows(uint8_t state[16])
-{
-    uint8_t temp[16];
-    for (int c = 0; c < 4; c++) {
-        for (int r = 0; r < 4; r++) {
-            temp[r + 4 * c] = state[r + 4 * ((c + r) % 4)];
-        }
-    }
-    memcpy(state, temp, 16);
-}
-
-// Each column is multiplied by the fixed matrix [2 3 1 1; 1 2 3 1; 1 1 2 3; 3 1 1 2].
-// Multiplying by 3 is xtime(a) ^ a.
-static void mix_columns(uint8_t state[16])
-{
-    for (int c = 0; c < 4; c++) {
-        uint8_t a0 = state[4 * c];
-        uint8_t a1 = state[4 * c + 1];
-        uint8_t a2 = state[4 * c + 2];
-        uint8_t a3 = state[4 * c + 3];
-
-        state[4 * c]     = xtime(a0) ^ (xtime(a1) ^ a1) ^ a2 ^ a3;
-        state[4 * c + 1] = a0 ^ xtime(a1) ^ (xtime(a2) ^ a2) ^ a3;
-        state[4 * c + 2] = a0 ^ a1 ^ xtime(a2) ^ (xtime(a3) ^ a3);
-        state[4 * c + 3] = (xtime(a0) ^ a0) ^ a1 ^ a2 ^ xtime(a3);
-    }
-}
-
-void encrypt_block(const uint8_t round_keys[176], const uint8_t in[16], uint8_t out[16])
-{
-    uint8_t state[16];
-    memcpy(state, in, 16);
-
-    add_round_key(state, round_keys);
-
-    // Rounds 1 to 9 use all four steps.
-    for (int round = 1; round < 10; round++) {
-        sub_bytes(state);
-        shift_rows(state);
-        mix_columns(state);
-        add_round_key(state, round_keys + 16 * round);
-    }
-
-    // The last round has no MixColumns.
-    sub_bytes(state);
-    shift_rows(state);
-    add_round_key(state, round_keys + 160);
-
-    memcpy(out, state, 16);
 }
