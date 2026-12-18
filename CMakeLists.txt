@@ -42,7 +42,16 @@ add_executable(encrypt_gpu
     ${COMMON_SOURCES}
 )
 
-foreach(target encrypt_cpu encrypt_gpu)
+# Times encrypt_cpu against encrypt_gpu on the same images. It calls the
+# cipher functions directly, so program start-up and file I/O are not timed.
+add_executable(compare
+    src/benchmark/main.cu
+    src/cuda/encrypt_gpu.cu
+    src/sequential/encrypt_cpu.cpp
+    ${COMMON_SOURCES}
+)
+
+foreach(target encrypt_cpu encrypt_gpu compare)
     target_include_directories(${target} PRIVATE include)
     if(MSVC)
         target_compile_options(${target} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4>)

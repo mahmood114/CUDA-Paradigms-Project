@@ -1,0 +1,44 @@
+CPU vs GPU timing: AES-128 counter mode, encrypt (2026-12-18 13:58:47)
+GPU: NVIDIA GeForce RTX 3080 Laptop GPU, compute capability 8.6, L2 cache 4.0 MB
+CUDA: built with nvcc 13.4, runtime 13.5, driver supports 13.5
+Build: release (optimized)
+Baseline: encrypt_cpu, the naive sequential CPU version of the same cipher.
+Each time is the median of 10 runs after 1 untimed warm-up run.
+CPU time is the cipher only; images are already in memory.
+GPU end-to-end = key schedule + copy to GPU + kernel + copy back.
+GPU kernel only is shown for reference and is not used for the speedup.
+
+small (synthetic): 512 x 512, 3 channels, 786432 bytes
+  CPU                   12.909 ms   (min 11.799, max 15.623)
+  GPU end-to-end         0.764 ms   (min 0.699, max 0.813)
+  GPU kernel only        0.258 ms   (min 0.253, max 0.297)
+  check             PASS (GPU bytes = CPU bytes, GPU decrypt gives the original)
+  speedup                 16.9x
+
+medium (synthetic): 1920 x 1080, 3 channels, 6220800 bytes
+  CPU                  105.247 ms   (min 96.293, max 115.382)
+  GPU end-to-end         4.288 ms   (min 4.135, max 4.597)
+  GPU kernel only        1.753 ms   (min 1.736, max 1.772)
+  check             PASS (GPU bytes = CPU bytes, GPU decrypt gives the original)
+  speedup                 24.5x
+
+large (synthetic): 4096 x 4096, 3 channels, 50331648 bytes
+  CPU                  786.077 ms   (min 779.934, max 831.774)
+  GPU end-to-end        29.044 ms   (min 28.146, max 33.350)
+  GPU kernel only       10.076 ms   (min 10.041, max 13.571)
+  check             PASS (GPU bytes = CPU bytes, GPU decrypt gives the original)
+  speedup                 27.1x
+
+data\sample.ppm: 150 x 100, 3 channels, 45000 bytes
+  CPU                    0.669 ms   (min 0.655, max 0.785)
+  GPU end-to-end         0.112 ms   (min 0.095, max 0.146)
+  GPU kernel only        0.050 ms   (min 0.044, max 0.055)
+  check             PASS (GPU bytes = CPU bytes, GPU decrypt gives the original)
+  speedup                  6.0x
+
+Summary (medians; speedup = CPU / GPU end-to-end)
+image                  size                    bytes       CPU ms   GPU e2e ms    kernel ms   speedup
+small (synthetic)      512x512x3              786432       12.909        0.764        0.258     16.9x
+medium (synthetic)     1920x1080x3           6220800      105.247        4.288        1.753     24.5x
+large (synthetic)      4096x4096x3          50331648      786.077       29.044       10.076     27.1x
+data\sample.ppm        150x100x3               45000        0.669        0.112        0.050      6.0x

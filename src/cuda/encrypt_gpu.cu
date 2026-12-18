@@ -78,19 +78,8 @@ void setup_gpu()
     CUDA_CHECK(cudaMemcpyToSymbol(d_sbox, sbox, 256));
 }
 
-void encrypt_gpu(const uint8_t *in, uint8_t *out, size_t length,
-                 const uint8_t key[16], const uint8_t nonce[12])
+uint8_t *allocate_gpu_buffer(size_t length)
 {
-    if (length == 0) {
-        return;
-    }
-
-    // The key schedule is the same for every block, so the CPU does it once
-    // and the GPU gets the 176 bytes.
-    uint8_t round_keys[176];
-    expand_key(key, round_keys);
-    CUDA_CHECK(cudaMemcpyToSymbol(d_round_keys, round_keys, 176));
-
     uint8_t *d_data = nullptr;
     cudaError_t err = cudaMalloc(&d_data, length);
     if (err != cudaSuccess) {
@@ -101,6 +90,34 @@ void encrypt_gpu(const uint8_t *in, uint8_t *out, size_t length,
                 length, free_bytes);
         exit(EXIT_FAILURE);
     }
+    return d_data;
+}
+
+void encrypt_gpu_timed(const uint8_t *in, uint8_t *out, uint8_t *d_data, size_t length,
+                       const uint8_t key[16], const uint8_t nonce[12],
+                       float *total_ms, float *kernel_ms)
+{
+    *total_ms = 0.0f;
+    *kernel_ms = 0.0f;
+    if (length == 0) {
+        return;
+    }
+
+    // Events are created before the clock starts, so creating them is not timed.
+    cudaEvent_t start, kernel_start, kernel_stop, stop;
+    CUDA_CHECK(cudaEventCreate(&start));
+    CUDA_CHECK(cudaEventCreate(&kernel_start));
+    CUDA_CHECK(cudaEventCreate(&kernel_stop));
+    CUDA_CHECK(cudaEventCreate(&stop));
+
+    CUDA_CHECK(cudaEventRecord(start, 0));
+
+    // The key schedule is the same for every block, so the CPU does it once
+    // and the GPU gets the 176 bytes. encrypt_cpu also does it inside its
+    // timing, so both sides pay for it.
+    uint8_t round_keys[176];
+    expand_key(key, round_keys);
+    CUDA_CHECK(cudaMemcpyToSymbol(d_round_keys, round_keys, 176));
 
     // One copy to the GPU, one kernel that works in place, one copy back.
     CUDA_CHECK(cudaMemcpy(d_data, in, length, cudaMemcpyHostToDevice));
@@ -109,12 +126,39 @@ void encrypt_gpu(const uint8_t *in, uint8_t *out, size_t length,
     memcpy(nonce_arg.bytes, nonce, 12);
     size_t num_blocks = (length + 15) / 16;
     unsigned int grid_size = (unsigned int)((num_blocks + block_size - 1) / block_size);
+    CUDA_CHECK(cudaEventRecord(kernel_start, 0));
     ctr_kernel<<<grid_size, block_size>>>(d_data, length, nonce_arg);
     CUDA_CHECK(cudaGetLastError());
+    CUDA_CHECK(cudaEventRecord(kernel_stop, 0));
 
     // cudaMemcpy waits for the kernel to finish, so an error inside the
     // kernel is reported here.
     CUDA_CHECK(cudaMemcpy(out, d_data, length, cudaMemcpyDeviceToHost));
+
+    CUDA_CHECK(cudaEventRecord(stop, 0));
+    CUDA_CHECK(cudaEventSynchronize(stop));
+    CUDA_CHECK(cudaEventElapsedTime(total_ms, start, stop));
+    CUDA_CHECK(cudaEventElapsedTime(kernel_ms, kernel_start, kernel_stop));
+
+    CUDA_CHECK(cudaEventDestroy(start));
+    CUDA_CHECK(cudaEventDestroy(kernel_start));
+    CUDA_CHECK(cudaEventDestroy(kernel_stop));
+    CUDA_CHECK(cudaEventDestroy(stop));
+}
+
+void encrypt_gpu(const uint8_t *in, uint8_t *out, size_t length,
+                 const uint8_t key[16], const uint8_t nonce[12])
+{
+    if (length == 0) {
+        return;
+    }
+
+    // The command-line program encrypts one image, so it allocates the GPU
+    // buffer for that call only. The times are not needed here.
+    uint8_t *d_data = allocate_gpu_buffer(length);
+    float total_ms = 0.0f;
+    float kernel_ms = 0.0f;
+    encrypt_gpu_timed(in, out, d_data, length, key, nonce, &total_ms, &kernel_ms);
     CUDA_CHECK(cudaFree(d_data));
 }
 

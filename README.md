@@ -7,7 +7,7 @@ The project encrypts and decrypts images with **AES-128 in counter mode (CTR)**.
 - `encrypt_cpu`, the sequential version, encrypts one 16-byte block after another on the CPU.
 - `encrypt_gpu`, the CUDA version, gives each 16-byte block to its own GPU thread.
 
-Both produce the same bytes for the same key and nonce. Timing the two against each other is a separate step.
+Both produce the same bytes for the same key and nonce. A third program, `compare`, times the two against each other.
 
 ## How the cipher works
 
@@ -38,7 +38,7 @@ cmake --build build
 
 On Linux, the same two commands work from a normal terminal (drop `-G Ninja` to use Make).
 
-This builds both programs: `build\encrypt_cpu.exe` and `build\encrypt_gpu.exe` on Windows, `build/encrypt_cpu` and `build/encrypt_gpu` on Linux. The commands below use the Windows paths.
+This builds all three programs: `build\encrypt_cpu.exe`, `build\encrypt_gpu.exe`, and `build\compare.exe` on Windows (`build/encrypt_cpu` and so on, without `.exe`, on Linux). The commands below use the Windows paths.
 
 The GPU code is compiled for the GPU in the machine that builds it. To build for another card, add its compute capability to the first command, for example `-DCMAKE_CUDA_ARCHITECTURES=86` for an RTX 30-series GPU.
 
@@ -96,10 +96,42 @@ FC: no differences encountered
 
 A bad input stops before any encryption, with a message such as `error: the key must be exactly 32 hex digits (16 bytes)` or `error: data\x.ppm is truncated: expected 300 pixel bytes, found 100`.
 
+## Compare CPU and GPU times
+
+```text
+build\compare.exe
+build\compare.exe data\sample.ppm
+```
+
+`compare` encrypts the same bytes with `encrypt_cpu` and with the GPU and prints the times and the speedup. With no arguments it uses three images it makes in memory: 512 x 512, 1920 x 1080, and at least 4096 x 4096 (larger on a GPU with a big L2 cache), all color. Each PPM/PGM file given on the command line is added as another row.
+
+For each image it does one untimed warm-up run, then 10 timed runs, and prints the median with the fastest and slowest run:
+
+- **CPU**: the cipher only. Images are loaded before the clock starts.
+- **GPU end-to-end**: key schedule, copy to the GPU, kernel, and copy back, timed with CUDA events. The speedup is CPU time divided by this time.
+- **GPU kernel only**: the kernel alone, for reference. It is not used for the speedup.
+
+After every GPU run the output is compared with the CPU output byte for byte, and the GPU output is decrypted again to check that it gives the original image. A failed check prints `FAIL` and no speedup, and `compare` exits with code 1.
+
+The report is also saved as `results\timings-YYYYMMDD-HHMMSS.txt`. Close other GPU programs (games, training jobs) while it runs, so they do not slow the GPU down.
+
+Sample output (RTX 3080 Laptop GPU, CUDA 13.4, Release build):
+
+```text
+> build\compare.exe data\sample.ppm
+...
+Summary (medians; speedup = CPU / GPU end-to-end)
+image                  size                    bytes       CPU ms   GPU e2e ms    kernel ms   speedup
+small (synthetic)      512x512x3              786432       12.909        0.764        0.258     16.9x
+medium (synthetic)     1920x1080x3           6220800      105.247        4.288        1.753     24.5x
+large (synthetic)      4096x4096x3          50331648      786.077       29.044       10.076     27.1x
+data\sample.ppm        150x100x3               45000        0.669        0.112        0.050      6.0x
+```
+
 ## Layout
 
 ```text
-CMakeLists.txt            builds encrypt_cpu and encrypt_gpu
+CMakeLists.txt            builds encrypt_cpu, encrypt_gpu, and compare
 include/                  headers shared by the programs
   aes128.hpp              AES-128 rounds and counter blocks, compiled for both CPU and GPU
   encrypt_cpu.hpp         counter-mode encrypt and decrypt on the CPU
@@ -116,6 +148,9 @@ src/sequential/           the CPU version
 src/cuda/                 the GPU version
   encrypt_gpu.cu          the kernel (one thread per block) and the copies to and from the GPU
   main.cpp                command line: check, encrypt, decrypt
+src/benchmark/
+  main.cu                 compare: times the CPU and GPU versions on the same images
+results/                  timing reports written by compare
 data/sample.ppm           a small color test image (150 x 100)
 explainers/               interactive pages that explain the ideas (open explainers/index.html)
 report/                   literature surveys and, later, the LaTeX report
