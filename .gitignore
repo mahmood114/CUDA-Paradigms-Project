@@ -6,6 +6,15 @@ build/
 .vscode/
 *.swp
 
+# LaTeX build files (report/main.pdf is kept)
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+
 # Images written by the programs (inputs in data/ are kept)
 *_encrypted.ppm
 *_decrypted.ppm
