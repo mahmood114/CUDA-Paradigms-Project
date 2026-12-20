@@ -32,11 +32,13 @@ void expand_key(const uint8_t key[16], uint8_t round_keys[176])
     // At the start of every round key, the previous word is rotated, put
     // through the S-box, and XORed with the round constant first.
     for (int i = 16; i < 176; i += 4) {
+        
+        // t0, t1, t2, t3 are the 4 bytes of the previous word w[i-1]
         uint8_t t0 = round_keys[i - 4];
         uint8_t t1 = round_keys[i - 3];
         uint8_t t2 = round_keys[i - 2];
         uint8_t t3 = round_keys[i - 1];
-
+        
         if (i % 16 == 0) {
             uint8_t first = t0;
             t0 = sbox[t1] ^ rcon;
@@ -46,9 +48,10 @@ void expand_key(const uint8_t key[16], uint8_t round_keys[176])
             rcon = xtime(rcon);
         }
 
-        round_keys[i]     = round_keys[i - 16] ^ t0;
-        round_keys[i + 1] = round_keys[i - 15] ^ t1;
-        round_keys[i + 2] = round_keys[i - 14] ^ t2;
-        round_keys[i + 3] = round_keys[i - 13] ^ t3;
+        round_keys[i]     = round_keys[i - 16] ^      t0;
+        round_keys[i + 1] = round_keys[i - 15] ^      t1;
+        round_keys[i + 2] = round_keys[i - 14] ^      t2;
+        round_keys[i + 3] = round_keys[i - 13] ^      t3;
+        //                 |      w[i-4]          |  g(w[i-1])  |
     }
 }

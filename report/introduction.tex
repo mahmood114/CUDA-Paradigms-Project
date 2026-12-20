@@ -1,0 +1,11 @@
+\chapter{Introduction}
+
+In this report, we present a \textbf{parallel encryption/decryption algorithm for images}, implemented in \textbf{CUDA}, NVIDIA's parallel computing platform and programming model built on C++. It uses blocks and threads that run in parallel to execute a parallelizable program.
+
+The cipher is AES-128 in counter mode (CTR). AES is a block cipher that encrypts 16-byte chunks of data at a time, using a 16-byte keystream for each block. In counter mode, each block's keystream is generated from its own counter value, independently of every other block, which makes the process well-suited to parallel computing. This differs from chaotic maps, where each new value is computed from the previous one. That sequential dependency means even a GPU would not speed it up.
+
+To demonstrate the GPU's speedup, the same algorithm will be run on the same image on the CPU (serial processing, i.e., one block after another). The execution times will then be compared to determine whether there is a speedup and, if so, by what factor.
+
+
+\vspace{1cm}
+The next chapter provides background on some of the concepts used in later chapters of this report. It covers the AES-128 block cipher in detail and how it is used in counter mode, followed by a brief overview of CUDA and how it is used in this project. Next, we describe the implementation of the serial program (run on the CPU) and the parallel program (run on the GPU). Finally, we evaluate and compare the performance of both programs.

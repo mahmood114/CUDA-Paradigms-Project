@@ -1,0 +1,207 @@
+\chapter{Background}
+As previously mentioned, AES-128 is a block cipher that scrambles 16-bytes of data at a time. That is 128-bits, hence the name. The data bytes are treated as a 4x4 grid, filled by the column from top to bottom and left to right. For example, if our data block is represented by array a=[3A, F1, 7C, 09, D4, 62, BE, 85, 1D, E7, 50, A3, 2F, 98, C6, 4B] then its 4x4 grid representation will look as the following table:
+\begin{table}[h]
+\centering
+\begin{tabular}{|c|c|c|c|}
+\hline
+3A & D4 & 1D & 2F \\ \hline
+F1 & 62 & E7 & 98 \\ \hline
+7C & BE & 50 & C6 \\ \hline
+09 & 85 & A3 & 4B \\ \hline
+\end{tabular}
+\label{tab:key-matrix}
+\end{table}
+
+The key size is also 16 bytes (128-bits). AES will perform a total of 11 rounds of shuffling, mixings and rewritings. For each round, a new key is needed. Therefore, it needs 10 extra keys besides the original input key. Since only one key is used for input, AES will perform a process called Key Expansion.
+
+\section{Key Expansion}
+In this process, the original 16-bytes key will be expanded to 176-bytes of round keys for each of the 11 AES rounds. Below are the steps for expansion:
+\begin{enumerate}
+    \item Split the 16-bytes key into 4 words, w[0], w[1], w[2] \& w[3] (4-bytes each).
+    \item Each new round key will have the same size as the original key, and each will consist of 4 words, w[4i], w[4i+1], w[4i+2] \& w[4i+3] where i is the index of the round key.
+    \item All words will be computed using the following XOR operation: w[i] = w[i-4] $\oplus$ g(w[i-1]).
+    \item The behavior of g(w[i-1]) differs depending on i. If i is \textbf{not} a multiple of 4, then g(w[i-1]) = w[i-1].
+    \item Otherwise, if i=4, 8, 12, etc. then extra scrambling will be done on w[i-1] (Figure~\ref{fig:g-word}) as follows:
+    \begin{itemize}
+        \item Byte rotation
+        \item Run through the S-box. For now, we will assume the \textbf{S-box} is a simple lookup table. It will be discussed in the later sections.
+        \item XOR a round constant on its first byte. Round constant (Rcon) is a constant value that is different for each round. It starts as 0x01 and is multiplied by 2 after each round.
+    \end{itemize}
+\end{enumerate}
+
+\definecolor{keycolor}{RGB}{230,241,251}
+\definecolor{gcolor}{RGB}{250,238,218}
+\definecolor{xorcolor}{RGB}{239,239,239}
+
+\begin{center}
+\begin{tikzpicture}[
+  byte/.style={draw, minimum width=2.1cm, minimum height=0.8cm, inner sep=1pt, font=\small},
+  hl/.style={fill=gcolor},
+  arr/.style={-{Stealth[length=2.5mm]}, thick},
+  lab/.style={font=\footnotesize, anchor=west, text width=4.6cm},
+  rowlab/.style={font=\small, anchor=east}
+]
+% Row 1: w[i-1]
+\foreach \t [count=\k from 0] in {$a_0$,$a_1$,$a_2$,$a_3$}
+  \node[byte] at (2.1*\k, 0) {\t};
+\node[rowlab] at (-1.2, 0) {$w[i-1]$};
+
+% Row 2: after RotWord
+\foreach \t [count=\k from 0] in {$a_1$,$a_2$,$a_3$,$a_0$}
+  \node[byte] at (2.1*\k, -2) {\t};
+
+% Row 3: after SubWord
+\foreach \t [count=\k from 0] in {$S(a_1)$,$S(a_2)$,$S(a_3)$,$S(a_0)$}
+  \node[byte] at (2.1*\k, -4) {\t};
+
+% Row 4: after adding Rcon to the first byte only
+\node[byte, hl, font=\footnotesize] at (0, -6) {$S(a_1)\oplus\mathrm{Rcon}$};
+\foreach \t [count=\k from 1] in {$S(a_2)$,$S(a_3)$,$S(a_0)$}
+  \node[byte] at (2.1*\k, -6) {\t};
+\node[rowlab] at (-1.2, -6) {$g(w[i-1])$};
+
+% Arrows and step labels
+\draw[arr] (3.15,-0.45) -- (3.15,-1.55);
+\node[lab] at (3.35,-1) {\textbf{Byte rotation}};
+\draw[arr] (3.15,-2.45) -- (3.15,-3.55);
+\node[lab] at (3.35,-3) {\textbf{S-Box substitution}};
+\draw[arr] (3.15,-4.45) -- (3.15,-5.55);
+\node[lab] at (3.35,-5) {\textbf{Round constant}};
+
+% Final XOR with w[i-4]
+\node[draw, circle, inner sep=1pt] (x) at (3.15,-7.8) {$\oplus$};
+\node[draw, minimum width=2.1cm, minimum height=0.8cm, font=\small] (w4) at (8.4,-7.8) {$w[i-4]$};
+\draw[arr] (3.15,-6.45) -- (x.north);
+\draw[arr] (w4.west) -- (x.east);
+\node[draw, minimum width=8.4cm, minimum height=0.8cm, font=\small] (res) at (3.15,-9.6) {$w[i]$};
+\draw[arr] (x.south) -- (res.north);
+\end{tikzpicture}
+
+\refstepcounter{figure}
+Figure~\thefigure: Computing $w[i]$ when $i$ is a multiple of 4: the previous word $w[i-1]$ goes through $g$ (rotate, S-box, round constant) before it is XORed with $w[i-4]$.
+\label{fig:g-word}
+\end{center}
+
+\newcommand{\kw}[1]{\cellcolor{keycolor}$w_{#1}$}
+\newcommand{\gw}[1]{\cellcolor{gcolor}$w_{#1}$}
+\newcommand{\xw}[1]{\cellcolor{xorcolor}$w_{#1}$}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{l c c c c}
+\toprule
+Round key & \multicolumn{4}{c}{Words} \\
+\midrule
+Round key 0  & \kw{0}  & \kw{1}  & \kw{2}  & \kw{3}  \\
+Round key 1  & \gw{4}  & \xw{5}  & \xw{6}  & \xw{7}  \\
+Round key 2  & \gw{8}  & \xw{9}  & \xw{10} & \xw{11} \\
+Round key 3  & \gw{12} & \xw{13} & \xw{14} & \xw{15} \\
+Round key 4  & \gw{16} & \xw{17} & \xw{18} & \xw{19} \\
+Round key 5  & \gw{20} & \xw{21} & \xw{22} & \xw{23} \\
+Round key 6  & \gw{24} & \xw{25} & \xw{26} & \xw{27} \\
+Round key 7  & \gw{28} & \xw{29} & \xw{30} & \xw{31} \\
+Round key 8  & \gw{32} & \xw{33} & \xw{34} & \xw{35} \\
+Round key 9  & \gw{36} & \xw{37} & \xw{38} & \xw{39} \\
+Round key 10 & \gw{40} & \xw{41} & \xw{42} & \xw{43} \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.8em}
+
+{\small
+\colorbox{keycolor}{original key}\quad
+\colorbox{gcolor}{$w_i = w_{i-4} \oplus g(w_{i-1})$}\quad
+\colorbox{xorcolor}{$w_i = w_{i-4} \oplus w_{i-1}$}
+}
+
+\refstepcounter{table}
+Table~\thetable: AES-128 key expansion: the 44 words $w_0,\dots,w_{43}$ grouped into 11 round keys. The function $g$ rotates the bytes, applies the S-box to each, and XORs the round constant into the first byte.
+\label{tab:key-expansion}
+\end{center}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{c|*{16}{c}}
+\hline
+  & \cellcolor{xorcolor}0 & \cellcolor{xorcolor}1 & \cellcolor{xorcolor}2 & \cellcolor{keycolor}3 & \cellcolor{xorcolor}4 & \cellcolor{xorcolor}5 & \cellcolor{xorcolor}6 & \cellcolor{xorcolor}7 & \cellcolor{xorcolor}8 & \cellcolor{xorcolor}9 & \cellcolor{xorcolor}A & \cellcolor{xorcolor}B & \cellcolor{xorcolor}C & \cellcolor{xorcolor}D & \cellcolor{xorcolor}E & \cellcolor{xorcolor}F \\
+\hline
+\cellcolor{xorcolor}0 & 63 & 7C & 77 & 7B & F2 & 6B & 6F & C5 & 30 & 01 & 67 & 2B & FE & D7 & AB & 76 \\
+\cellcolor{xorcolor}1 & CA & 82 & C9 & 7D & FA & 59 & 47 & F0 & AD & D4 & A2 & AF & 9C & A4 & 72 & C0 \\
+\cellcolor{xorcolor}2 & B7 & FD & 93 & 26 & 36 & 3F & F7 & CC & 34 & A5 & E5 & F1 & 71 & D8 & 31 & 15 \\
+\cellcolor{xorcolor}3 & 04 & C7 & 23 & C3 & 18 & 96 & 05 & 9A & 07 & 12 & 80 & E2 & EB & 27 & B2 & 75 \\
+\cellcolor{xorcolor}4 & 09 & 83 & 2C & 1A & 1B & 6E & 5A & A0 & 52 & 3B & D6 & B3 & 29 & E3 & 2F & 84 \\
+\cellcolor{keycolor}5 & 53 & D1 & 00 & \cellcolor{gcolor}ED & 20 & FC & B1 & 5B & 6A & CB & BE & 39 & 4A & 4C & 58 & CF \\
+\cellcolor{xorcolor}6 & D0 & EF & AA & FB & 43 & 4D & 33 & 85 & 45 & F9 & 02 & 7F & 50 & 3C & 9F & A8 \\
+\cellcolor{xorcolor}7 & 51 & A3 & 40 & 8F & 92 & 9D & 38 & F5 & BC & B6 & DA & 21 & 10 & FF & F3 & D2 \\
+\cellcolor{xorcolor}8 & CD & 0C & 13 & EC & 5F & 97 & 44 & 17 & C4 & A7 & 7E & 3D & 64 & 5D & 19 & 73 \\
+\cellcolor{xorcolor}9 & 60 & 81 & 4F & DC & 22 & 2A & 90 & 88 & 46 & EE & B8 & 14 & DE & 5E & 0B & DB \\
+\cellcolor{xorcolor}A & E0 & 32 & 3A & 0A & 49 & 06 & 24 & 5C & C2 & D3 & AC & 62 & 91 & 95 & E4 & 79 \\
+\cellcolor{xorcolor}B & E7 & C8 & 37 & 6D & 8D & D5 & 4E & A9 & 6C & 56 & F4 & EA & 65 & 7A & AE & 08 \\
+\cellcolor{xorcolor}C & BA & 78 & 25 & 2E & 1C & A6 & B4 & C6 & E8 & DD & 74 & 1F & 4B & BD & 8B & 8A \\
+\cellcolor{xorcolor}D & 70 & 3E & B5 & 66 & 48 & 03 & F6 & 0E & 61 & 35 & 57 & B9 & 86 & C1 & 1D & 9E \\
+\cellcolor{xorcolor}E & E1 & F8 & 98 & 11 & 69 & D9 & 8E & 94 & 9B & 1E & 87 & E9 & CE & 55 & 28 & DF \\
+\cellcolor{xorcolor}F & 8C & A1 & 89 & 0D & BF & E6 & 42 & 68 & 41 & 99 & 2D & 0F & B0 & 54 & BB & 16 \\
+\hline
+\end{tabular}
+
+\vspace{0.6em}
+
+{\small
+\colorbox{keycolor}{row and column of the example}\quad
+\colorbox{gcolor}{result: \texttt{53} $\rightarrow$ \texttt{ED}}
+}
+
+\caption{The AES S-box in hexadecimal. To substitute a byte, use its first hex digit as the row and its second hex digit as the column. For example, \texttt{53} is row 5, column 3, which holds \texttt{ED}.}
+\label{tab:sbox}
+\end{table}
+
+Now that the key is expanded, we can start with the 11 rounds of AES. The first round (round 0) is a simple XOR of the input data with the first round key. The next rounds (1-9) will do more aggressive scrambling and mixing. The steps are shown below:
+\begin{enumerate}
+\item SubBytes: Each byte's value will be used as an index for the S-box lookup table (Table~\ref{tab:sbox}) and the value in that table will replace the original byte value.
+\item ShiftRows: cyclically rotate row $r$ of the state to the left by $r$ bytes: row 0 stays in place, and rows 1, 2 and 3 move by 1, 2 and 3 positions.
+\begin{equation}
+\begin{bmatrix}
+s_{0,0} & s_{0,1} & s_{0,2} & s_{0,3} \\
+s_{1,0} & s_{1,1} & s_{1,2} & s_{1,3} \\
+s_{2,0} & s_{2,1} & s_{2,2} & s_{2,3} \\
+s_{3,0} & s_{3,1} & s_{3,2} & s_{3,3}
+\end{bmatrix}
+\xrightarrow{\;\text{ShiftRows}\;}
+\begin{bmatrix}
+s_{0,0} & s_{0,1} & s_{0,2} & s_{0,3} \\
+s_{1,1} & s_{1,2} & s_{1,3} & s_{1,0} \\
+s_{2,2} & s_{2,3} & s_{2,0} & s_{2,1} \\
+s_{3,3} & s_{3,0} & s_{3,1} & s_{3,2}
+\end{bmatrix}
+\end{equation}
+\item MixColumns: Multiply each column of the state by a fixed matrix:
+\begin{equation}
+\begin{bmatrix} b_0 \\ b_1 \\ b_2 \\ b_3 \end{bmatrix}
+=
+\begin{bmatrix}
+02 & 03 & 01 & 01 \\
+01 & 02 & 03 & 01 \\
+01 & 01 & 02 & 03 \\
+03 & 01 & 01 & 02
+\end{bmatrix}
+\begin{bmatrix} a_0 \\ a_1 \\ a_2 \\ a_3 \end{bmatrix}
+\end{equation}
+All numbers are hexadecimal bytes in $\mathrm{GF}(2^8)$, where addition is XOR and products are reduced modulo $x^8+x^4+x^3+x+1$ (\texttt{0x11B}). For $j = 0,1,2,3$, each output byte is
+\begin{equation}
+b_j = 02\cdot a_j \;\oplus\; 03\cdot a_{(j+1)\bmod 4} \;\oplus\; 01\cdot a_{(j+2)\bmod 4} \;\oplus\; 01\cdot a_{(j+3)\bmod 4}.
+\end{equation}
+The three multipliers reduce to
+\begin{align*}
+01\cdot a &= a, \\
+02\cdot a &= \mathrm{xtime}(a) =
+\begin{cases}
+a \ll 1 & \text{if the top bit of } a \text{ is } 0,\\
+(a \ll 1)\oplus \texttt{1B} & \text{if the top bit of } a \text{ is } 1,
+\end{cases}\\
+03\cdot a &= \mathrm{xtime}(a)\oplus a,
+\end{align*}
+where $a \ll 1$ is a left shift by one bit within 8 bits.
+\end{enumerate}
