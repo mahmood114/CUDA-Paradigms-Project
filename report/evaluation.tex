@@ -1,0 +1,84 @@
+\chapter{Evaluation}
+
+This chapter reports the comparison between \texttt{encrypt\_cpu} and \texttt{encrypt\_gpu}. Both run AES-128 in counter mode. The baseline is the sequential CPU program, one cipher block after another. The GPU number used for the speedup is the end-to-end time from \texttt{compare}: the key schedule, the copy to the GPU, the kernel, and the copy back. The kernel time is listed beside it so the copies can be seen, and it is not the time used in the speedup. The CPU was an AMD Ryzen 7 5800H. The GPU was an NVIDIA GeForce RTX 3080 Laptop GPU, compute capability 8.6, with a 4 MB L2 cache. The programs were compiled with nvcc 13.4, and the CUDA runtime was 13.5.
+
+\section{The Images}
+Three color images were used, so the result is not based on a single size. A very small image can sit entirely in the GPU's L2 cache and make the transfer look cheaper than it is for a real picture. A large image does not. Table~\ref{tab:images} lists the three images and how each one compares with that 4 MB cache.
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{l c c l}
+\toprule
+Image & Resolution & Size (MB) & Compared with the 4~MB L2 cache \\
+\midrule
+Small  & 512$\times$512   & 0.75 & fits in L2 \\
+Medium & 1920$\times$1080 & 5.9  & larger than L2 \\
+Large  & 4096$\times$4096 & 48   & about 12 times L2 \\
+\bottomrule
+\end{tabular}
+\caption{Test images used in the benchmark.}
+\label{tab:images}
+\end{table}
+
+The small image is a 512$\times$512 picture, 0.75 MB, and it fits in L2. The medium image is 1920$\times$1080, the size of a high-definition frame, at 5.9 MB. That is already larger than the cache. The large image is 4096$\times$4096, 48 MB, about 12 times the cache. From the small image to the large one the amount of data grows by a factor of 64. The bytes themselves are a fixed pattern. AES-128 does the same work on any byte values, so the picture content does not change the time.
+
+\section{The Times}
+Table~\ref{tab:timings} gives the CPU time, the GPU end-to-end time, the kernel time, and the speedup for each image in Table~\ref{tab:images}. Speedup is the CPU time divided by the GPU end-to-end time.
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{l c c c c}
+\toprule
+ & \multicolumn{3}{c}{Time (ms)} & \\
+\cmidrule(lr){2-4}
+Image & CPU & \shortstack{GPU\\end-to-end} & \shortstack{GPU\\kernel} & Speedup \\
+\midrule
+Small  & 12.65 & 0.742 & 0.266 & 17.1$\times$ \\
+Medium & 110.9 & 4.302 & 1.753 & 25.8$\times$ \\
+Large  & 743.1 & 27.19 & 10.07 & 27.3$\times$ \\
+\bottomrule
+\end{tabular}
+\caption{CPU and GPU timings for AES-128 in counter mode on three image sizes. Times are medians of 10 runs. Speedup is the CPU time divided by the GPU end-to-end time.}
+\label{tab:timings}
+\end{table}
+
+On the small image the CPU takes 12.65 ms and the GPU takes 0.742 ms end to end, a speedup of 17.1$\times$. On the medium image those times are 110.9 ms and 4.302 ms, and the speedup is 25.8$\times$. On the large image the CPU takes 743.1 ms, close to three quarters of a second, and the GPU takes 27.19 ms, a speedup of 27.3$\times$. The GPU is faster on every image in Table~\ref{tab:timings}.
+
+The speedup is higher on the larger images. The CPU time grows almost with the number of bytes: the large image holds 64 times as much data as the small one, and the CPU time grows from 12.65 ms to 743.1 ms, a factor of about 59. The GPU end-to-end time grows from 0.742 ms to 27.19 ms, a factor of about 37. The GPU time grows more slowly than the CPU time, so the ratio in the last column of Table~\ref{tab:timings} rises from 17.1$\times$ to 27.3$\times$. The step from the medium image to the large one is smaller, 25.8$\times$ to 27.3$\times$. Once the image is well past the L2 cache, adding more bytes still helps the GPU, but by less than the first jump off the small image.
+
+The kernel column shows where the GPU time goes. On the large image the kernel is 10.07 ms and the end-to-end time is 27.19 ms, so the kernel is about a third of the GPU time. The other two thirds are the key schedule and the two copies of the image. The kernel is the smaller part on the other images as well: 0.266 ms of 0.742 ms on the small image, and 1.753 ms of 4.302 ms on the medium image. Counter mode here does a fixed amount of AES work per byte and then writes the byte back. That work is not heavy enough to hide the cost of moving the image to the GPU and back. A faster kernel would lower the kernel column in Table~\ref{tab:timings}. It would not remove the copies, and the copies are the larger part of the end-to-end time.
+
+The test therefore says two things. On these three images the GPU program is faster than the sequential CPU program, by 17$\times$ to 27$\times$ when the copies are counted. And the limit on the GPU side is moving the bytes, not the AES rounds. The large image is the fairer of the three for that conclusion, because it does not fit in L2.
+
+\section{The Warm-Up Run}
+The times in Table~\ref{tab:timings} leave out the first encrypt of each image. That call is not a measurement of the cipher. On the CPU it is the call that brings the encrypt code and the image bytes into cache. On the GPU it is the call that loads the kernel onto the card and brings the clocks up from idle. A later call skips that work. If the first call were one of the ten timed runs, the median could move for a reason that has nothing to do with AES or with the copies.
+
+Table~\ref{tab:warmup} is a separate run that kept the first time instead of discarding it. Each cell is that time, the median of the ten runs after it, and the ratio of the two. These milliseconds are not the times in Table~\ref{tab:timings}. On the three images used for the speedup, the ratio stays near 1, so leaving the first run out does not change the result. \texttt{sample.ppm}, a 150$\times$100 image encrypted last, is the case where the first GPU call costs about as much as the encrypt itself. That is why the warm-up is still discarded: on a short run, or on a cold start, that first call would land inside the ten runs.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{l c c c}
+\toprule
+Image & CPU & GPU end-to-end & GPU kernel \\
+\midrule
+512$\times$512    & 11.13 / 11.46 (0.97) & 0.797 / 0.718 (1.11) & 0.267 / 0.266 (1.00) \\
+1920$\times$1080  & 90.5 / 92.2 (0.98)   & 5.02 / 5.06 (0.99)   & 1.74 / 1.75 (1.00) \\
+4096$\times$4096  & 763 / 735 (1.04)     & 36.8 / 39.0 (0.94)   & 13.6 / 11.9 (1.14) \\
+\texttt{sample.ppm} & 0.785 / 0.687 (1.14) & 0.301 / 0.148 (2.04) & 0.117 / 0.055 (2.13) \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.6em}
+{\captionfont\refstepcounter{table}%
+Table~\thetable: Warm-up time divided by the median of the 10 runs after it. Each cell is warm-up / median, in milliseconds, with the ratio in parentheses.
+\label{tab:warmup}\par}
+\end{center}
+

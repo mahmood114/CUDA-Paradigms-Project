@@ -1,0 +1,10 @@
+\section{GPU Code}
+The GPU program is \texttt{src/cuda/main.cpp} together with \texttt{src/cuda/encrypt\_gpu.cu}. The command line is the same as the CPU program. After the arguments and the file have been checked, \texttt{setup\_gpu} selects the GPU and copies the S-box into constant memory. The pixel bytes are then passed to \texttt{encrypt\_gpu}. The header of the image is saved unchanged, as on the CPU.
+
+\texttt{encrypt\_gpu} allocates one buffer on the GPU, calls \texttt{encrypt\_gpu\_timed}, and frees the buffer. Inside the timed function, the CPU expands the key once and copies the 176 round-key bytes to constant memory. The image is copied to the GPU, \texttt{ctr\_kernel} runs, and the result is copied back. If the image does not fit in GPU memory, allocation stops and the message states how many bytes the image needs and how many are free.
+
+The launch uses 256 threads per block. That number is a multiple of 32, the number of threads the GPU runs together as a warp. The number of blocks is rounded up so that there is a thread for every cipher block. A thread whose number is past the last cipher block returns immediately.
+
+Thread number \(b\) owns cipher block \(b\). It builds the counter block, calls the same \texttt{encrypt\_block} as the CPU, and XORs the keystream into the image. A full block is one 16-byte load and one 16-byte store. Thread \(b\) uses bytes \(16b\) through \(16b+15\), and the next thread uses the next 16, so the 32 threads of a warp read and write neighboring addresses. The thread that owns a short last block does not use that wide load. It writes only the bytes that remain, and it stops at the end of the image. \texttt{decrypt\_gpu} calls \texttt{encrypt\_gpu}.
+
+The \texttt{check} command does not repeat the published test vectors. It encrypts the same bytes on the CPU and on the GPU and requires the outputs to match, once for 16 bytes and once for 1000 bytes. It also encrypts and decrypts 1000 bytes on the GPU and checks that the original bytes come back.

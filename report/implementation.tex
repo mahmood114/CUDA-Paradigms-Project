@@ -1,0 +1,7 @@
+\chapter{Implementation}
+
+The same counter-mode steps are implemented twice. \texttt{encrypt\_cpu} runs them one block after another on the CPU. \texttt{encrypt\_gpu} gives each block to its own GPU thread. The AES rounds and the counter block are written once, in \texttt{include/aes128.hpp}, and compiled for both the CPU and the GPU. The two programs differ in how they apply that code, not in the arithmetic. Both read and write the same PPM and PGM image files, and both take the same key and nonce.
+
+\input{implementation/cpu}
+\input{implementation/gpu}
+\input{implementation/timer}

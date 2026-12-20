@@ -38,9 +38,9 @@
 \end{table}
 
 \subsection{AES Rounds}
-Now that the key is expanded, we can start with the 11 rounds of AES. The first round (round 0) is a simple XOR of the input data with the first round key. The next rounds (1-9) will do more aggressive scrambling and mixing. The steps are shown below:
+Now that the key is expanded, we can start with the 11 rounds of AES. The first round (round 0) is a simple XOR of the input data with the first round key. The next rounds (1-9) do more aggressive scrambling and mixing. The steps are shown below:
 \begin{enumerate}
-\item SubBytes: Each byte's value will be used as an index for the S-box lookup table (Table~\ref{tab:sbox}) and the value in that table will replace the original byte value.
+\item SubBytes: Each byte's value is used as an index for the S-box lookup table (Table~\ref{tab:sbox}) and the value in that table replaces the original byte value.
 \item ShiftRows: cyclically rotate row $r$ of the state to the left by $r$ bytes: row 0 stays in place, and rows 1, 2 and 3 move by 1, 2 and 3 positions.
 \begin{equation}
 \begin{bmatrix}
@@ -81,4 +81,4 @@ Each line uses the next bytes in the column. After $a_3$, it continues from $a_0
 \end{enumerate}
 
 
-For the last step, the same steps in rounds 1-9 are performed, except for the MixColumns step. After ShiftRows, the state is XORed with the last round key. The output of this last round will be the final encrypted data. In this report, we suffice with the encryption part of AES-128 since the decryption process is not used in the counter mode (CTR) cipher. This process is different than the counter mode block decryption. AES encryption is used to encrypt the (nonce || block counter) to produce the keystreams.
+For the last step, the same steps in rounds 1-9 are performed, except for the MixColumns step. After ShiftRows, the state is XORed with the last round key. The output of this last round will be the final encrypted data. In this report, we suffice with the encryption part of AES-128 since the decryption process is not used in the counter mode (CTR) cipher. This process is different than the counter mode block decryption. AES encryption is used to encrypt the counter block to produce the keystreams.

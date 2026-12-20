@@ -1,0 +1,42 @@
+\section{CUDA Syntax and Semantics}
+CUDA put simply, is C++ but with extra features that helps in writing code for NVIDIA GPUs \cite{cudaguide}. In this section, we discuss the syntax and semantics of CUDA. We do not discuss any C++-specific syntax, but only the syntax and semantics that are meant only for use in CUDA programming. All the examples in this section are from the project source code in the appendix.
+
+A CUDA kernel is a function defined using the keyword \texttt{\_\_global\_\_} which will run on the GPU. It always returns void.
+
+\begin{verbatim}
+__global__ void ctr_kernel(uint8_t *data, size_t length, Nonce nonce)
+\end{verbatim}
+
+A kernel is only the function the CPU launches. The AES steps it calls are ordinary functions, and both the CPU loop and the kernel must be able to call them. CUDA marks such a function with \texttt{\_\_host\_\_} and \texttt{\_\_device\_\_} together. \texttt{\_\_host\_\_} means the function may be called from CPU code. \texttt{\_\_device\_\_} means it may be called from code that runs on the GPU. The compiler then builds the function twice, once for each. In \texttt{include/aes128.hpp} that pair is hidden behind a short name, because the normal C++ compiler does not recognize the two CUDA words:
+
+\begin{verbatim}
+#define AES_HD __host__ __device__
+\end{verbatim}
+
+\texttt{xtime}, \texttt{encrypt\_block}, and \texttt{make\_counter\_block} are all declared \texttt{AES\_HD}. That is why the CPU program and the GPU kernel run the same AES rounds.
+
+The kernel runs on threads, which are the smallest processing unit in a GPU. A group of threads make a block, and a group of blocks create the grid. For each kernel run, we must specify the grid\_size (\# of blocks) and the block\_size (\# of threads) using the syntax:
+
+\begin{verbatim}
+<<< grid_size, block_size >>>
+\end{verbatim}
+
+So, the CPU calls the kernel as the following:
+
+\begin{verbatim}
+ctr_kernel<<<grid_size, block_size>>>(d_data, length, nonce_arg);
+\end{verbatim}
+
+Each thread computes its own cipher-block number from three built-in values:
+
+\begin{verbatim}
+size_t b = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
+\end{verbatim}
+
+\texttt{threadIdx.x} is this thread's number inside its block. \texttt{blockIdx.x} is that block's number. \texttt{blockDim.x} is how many threads the block has. If \texttt{b} is past the last cipher block, the thread returns and does no work.
+
+The S-box and the round keys are declared with \texttt{\_\_constant\_\_}. Every thread may read them, and the kernel does not write them. The CPU copies those bytes in with \texttt{cudaMemcpyToSymbol}.
+
+The image is not visible to the kernel until the CPU copies it. \texttt{cudaMalloc} reserves memory on the GPU, \texttt{cudaMemcpy} moves the bytes, and \texttt{cudaFree} releases that memory. \texttt{cudaMemcpyHostToDevice} copies from the CPU to the GPU. \texttt{cudaMemcpyDeviceToHost} copies the result back.
+
+A CUDA call that fails does not stop the program by itself. \texttt{CUDA\_CHECK} reads the error code and stops if it is not success. A launch has no error code of its own, so the program calls \texttt{cudaGetLastError} on the next line.

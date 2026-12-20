@@ -1,0 +1,8 @@
+\section{Timer}
+The timer is the \texttt{compare} program in \texttt{src/\allowbreak benchmark/\allowbreak main.cu}. It calls \texttt{encrypt\_cpu} and \texttt{encrypt\_gpu\_timed} on the same bytes. It does not start the other two programs, and the image is already in memory, so the clock does not include process startup or file loading and saving.
+
+With no arguments it times three color images it builds in memory: 512 by 512, 1920 by 1080, and 4096 by 4096. Any PPM or PGM file named on the command line is timed as well. For each image it runs one warm-up encrypt and throws that time away, so the cost of starting up is not inside the measured runs. It then runs the encrypt 10 times. The reported time is the median of those 10, so one unusually slow run does not set the result by itself. The fastest and slowest of the 10 are printed too.
+
+The CPU number is the time around \texttt{encrypt\_cpu}. The GPU end-to-end number is the time \texttt{encrypt\_gpu\_timed} returns, measured with CUDA events. That function's kernel time is printed beside it. The GPU buffer is allocated once, before the warm-up and the 10 runs. The speedup is the CPU median divided by the GPU end-to-end median.
+
+The check is that the GPU output matches the CPU output byte for byte, and that decrypting the GPU output returns the original image. If a run fails that check, \texttt{compare} prints no speedup for that image. The report is printed in the terminal and saved under \texttt{results/}.

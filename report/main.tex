@@ -7,12 +7,25 @@
 \usepackage{booktabs}
 \usepackage[table]{xcolor}
 \usepackage{amsmath}
+\usepackage{listings}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta}
 
 % Change this number to resize every caption. The second number is the line spacing.
 \newcommand{\captionsize}{9}
 \newcommand{\captionfont}{\fontsize{\captionsize}{12}\selectfont}
+
+\lstset{
+    language=C++,
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    tabsize=4,
+    frame=single,
+    captionpos=b
+}
 
 \makeatletter
 \def\@makechapterhead#1{%
@@ -45,6 +58,9 @@
 \tableofcontents
 \input{introduction}
 \input{background}
-% \input{cuda}
+\input{implementation}
+\input{evaluation}
+\input{conclusion}
 \input{references}
+\input{appendix}
 \end{document}

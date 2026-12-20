@@ -1,0 +1,12 @@
+\let\savedclearpage\clearpage
+\let\clearpage\relax
+\chapter{Conclusion}
+\let\clearpage\savedclearpage
+
+This report set out to run the same AES-128 counter-mode image cipher on the CPU and on a GPU, and to see whether the GPU was faster once the copies were counted.
+
+With those copies included, the GPU was faster on every image: 17.1$\times$ at 512$\times$512, 25.8$\times$ at 1920$\times$1080, and 27.3$\times$ at 4096$\times$4096. The gain grew with the image and then leveled off. On the largest image the kernel was about a third of the GPU time. The rest was moving the bytes to the GPU and back. Leaving out the first encrypt did not change the median on these three images.
+
+The objective was met. A sequential CPU loop is the slower of the two on these sizes, and the margin is large enough to matter: the large image drops from 743.1 ms on the CPU to 27.19 ms on the GPU. The result also says what kind of speedup this is. The blocks run in parallel, but the time the user waits for is mostly the transfer. A kernel-only figure would have described a faster program than the one that actually returns the image.
+
+The test has limits. It is one GPU and three synthetic images. The small image fits in the 4 MB L2 cache, so it makes the transfer look cheaper than it is for a picture that does not fit. The copy, the kernel, and the copy back run one after another, with no overlap. On a tiny image the first GPU call cost about as much as the encrypt itself, so a short run is a weak way to judge the cipher. The 4096$\times$4096 image is the measurement that avoids those two problems.

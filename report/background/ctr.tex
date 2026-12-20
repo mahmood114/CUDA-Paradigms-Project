@@ -1,0 +1,43 @@
+\section{Counter Mode (CTR)}
+Counter mode uses AES-128 without passing the image bytes through AES. The image is split into blocks of 16 bytes. Each block is given its own counter block. AES encrypts that counter block, and the 16 bytes that come out are XORed with the image block.
+
+\begin{enumerate}
+\item Split the image into blocks of 16 bytes and number them $0, 1, 2, \ldots$ If the number of bytes is not a multiple of 16, the last block is shorter than the others.
+\item Build a 16-byte counter block for block number $i$. The first 12 bytes are the \textbf{nonce}, a value used once with this key. The last 4 bytes are the \textbf{block number}, with the highest byte written first.
+\item Encrypt the counter block with AES-128 and the key. The 16 output bytes are the keystream for this block. The image bytes are not the AES input.
+\item XOR the keystream with the image bytes in the block. If the last block is shorter than 16-bytes, the keystream will only use as many bytes as needed for the encryption. 
+\end{enumerate}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  blk/.style={draw, minimum width=2.5cm, minimum height=0.8cm, inner sep=2pt, font=\small},
+  aes/.style={draw, minimum width=2.5cm, minimum height=1.1cm, inner sep=2pt, font=\small, align=center},
+  small/.style={draw, minimum width=0.9cm, minimum height=0.8cm, inner sep=2pt, font=\small},
+  xor/.style={draw, circle, inner sep=1pt, font=\small},
+  arr/.style={-{Stealth[length=2.5mm]}, thick},
+  tag/.style={font=\footnotesize}
+]
+\foreach \x/\id in {0/0, 3.9/1, 8.8/n} {
+  \node[blk, fill=gcolor]   (c\id) at (\x, 0)    {Nonce$\,\Vert\,$\id};
+  \node[aes, fill=keycolor] (e\id) at (\x, -1.9) {AES-128\\encrypt};
+  \node[xor]                (x\id) at (\x, -3.8) {$\oplus$};
+  \node[small, fill=xorcolor] (p\id) at (\x-1.9, -3.8) {$P_\id$};
+  \node[blk, fill=xorcolor] (o\id) at (\x, -5.6) {$C_\id$};
+  \draw[arr] (c\id.south) -- (e\id.north);
+  \draw[arr] (e\id.south) -- (x\id.north) node[midway, right, tag] {$S_\id$};
+  \draw[arr] (p\id.east) -- (x\id.west);
+  \draw[arr] (x\id.south) -- (o\id.north);
+  \draw[arr] ([xshift=-0.9cm]e\id.west) -- (e\id.west) node[pos=0.35, above, tag] {$K$};
+}
+\node (d) at (6.35, 0) {$\cdots$};
+\draw[arr] (c0.east) -- (c1.west) node[midway, above, tag] {$+1$};
+\draw[arr] (c1.east) -- ([xshift=-0.05cm]d.west) node[midway, above, tag] {$+1$};
+\draw[arr] ([xshift=0.05cm]d.east) -- (cn.west) node[midway, above, tag] {$+1$};
+\node at (6.35, -5.6) {$\cdots$};
+\end{tikzpicture}
+\caption{Counter (CTR) mode encryption. Each counter block (a nonce followed by a block number that increases by 1) is encrypted with AES-128 under the same key $K$, giving a keystream block $S_i$. XORing $S_i$ with the data block $P_i$ gives the ciphertext block $C_i$. Decryption is identical, with $C_i$ and $P_i$ swapped.}
+\label{fig:ctr}
+\end{figure}
+
+Decryption is not a separate process. Since encryption XORs the data block with each keystream, XORing again with the same keystreams will return it to the original data bytes.

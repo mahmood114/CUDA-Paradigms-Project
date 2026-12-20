@@ -1,14 +1,14 @@
 \subsection{Key Expansion}
-In this process, the original 16-bytes key will be expanded to 176-bytes of round keys for each of the 11 AES rounds. Below are the steps for expansion:
+In this process, the original 16-bytes key is expanded to 176-bytes of round keys for each of the 11 AES rounds. Below are the steps for expansion:
 \begin{enumerate}
-    \item Split the 16-bytes key into 4 words, w[0], w[1], w[2] \& w[3] (4-bytes each).
-    \item Each new round key will have the same size as the original key, and each will consist of 4 words, w[4i], w[4i+1], w[4i+2] \& w[4i+3] where i is the index of the round key.
-    \item All words will be computed using the following XOR operation: w[i] = w[i-4] $\oplus$ g(w[i-1]).
-    \item The behavior of g(w[i-1]) differs depending on i. If i is \textbf{not} a multiple of 4, then g(w[i-1]) = w[i-1].
-    \item Otherwise, if i=4, 8, 12, etc. then extra scrambling will be done on w[i-1] (Figure~\ref{fig:g-word}) as follows:
+    \item Split the 16-bytes key into 4 words, $w_0$, $w_1$, $w_2$ \& $w_3$ (4-bytes each).
+    \item Each new round key has the same size as the original key, and each consists of 4 words, $w_{4r}$, $w_{4r+1}$, $w_{4r+2}$ \& $w_{4r+3}$ where r is the index of the round key.
+    \item All words are computed using the following XOR operation: $w_i = w_{i-4} \oplus g(w_{i-1})$.
+    \item The behavior of $g(w_{i-1})$ differs depending on i. If i is \textbf{not} a multiple of 4, then $g(w_{i-1}) = w_{i-1}$.
+    \item Otherwise, if i=4, 8, 12, etc. then extra scrambling is done on $w_{i-1}$ (Figure~\ref{fig:g-word}) as follows:
     \begin{itemize}
         \item Byte rotation
-        \item Run through the S-box. For now, we will assume the \textbf{S-box} is a simple lookup table. It will be discussed in the later sections.
+        \item Run through the S-box. For now, we can assume the \textbf{S-box} is a simple lookup table. It is discussed in the later sections.
         \item XOR a round constant on its first byte. Round constant (Rcon) is a constant value that is different for each round. It starts as 0x01 and is multiplied by 2 (Section~\ref{sec:multiplication}) after each round.
     \end{itemize}
 \end{enumerate}
@@ -102,3 +102,4 @@ Round key 10 & \gw{40} & \xw{41} & \xw{42} & \xw{43} \\
 Table~\thetable: AES-128 key expansion: the 44 words $w_0,\dots,w_{43}$ grouped into 11 round keys. The function $g$ rotates the bytes, applies the S-box to each, and XORs the round constant into the first byte.
 \label{tab:key-expansion}\par}
 \end{center}
+ 
