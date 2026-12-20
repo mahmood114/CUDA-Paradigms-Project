@@ -1,0 +1,15 @@
+\section{AES-128}
+As previously mentioned, AES-128 is a block cipher that scrambles 16-bytes of data at a time. That is 128-bits, hence the name. The data bytes are treated as a 4x4 grid, filled by the column from top to bottom and left to right. For example, if our data block is represented by array a=[3A, F1, 7C, 09, D4, 62, BE, 85, 1D, E7, 50, A3, 2F, 98, C6, 4B] then its 4x4 grid representation will look as the following table:
+\begin{table}[h]
+\centering
+\begin{tabular}{|c|c|c|c|}
+\hline
+3A & D4 & 1D & 2F \\ \hline
+F1 & 62 & E7 & 98 \\ \hline
+7C & BE & 50 & C6 \\ \hline
+09 & 85 & A3 & 4B \\ \hline
+\end{tabular}
+\label{tab:key-matrix}
+\end{table}
+
+The key size is also 16 bytes (128-bits). AES will perform a total of 11 rounds of shuffling, mixings and rewritings. For each round, a new key is needed. Therefore, it needs 10 extra keys besides the original input key. Since only one key is used for input, AES will perform a process called Key Expansion.

@@ -1,0 +1,29 @@
+\section{Arithmetic in GF($2^8$)}
+Some AES steps treat each byte as one of the 256 elements of a finite field, written GF($2^8$) \cite{fips197}. A finite field is a set that is closed under addition, subtraction, multiplication, and division by any element except zero. GF($2^8$) has exactly one element for each possible byte, so every result of those operations is still a byte. FIPS 197, Section 4, reads a byte $\{b_7 b_6 b_5 b_4 b_3 b_2 b_1 b_0\}$ as a polynomial whose coefficients are the bits:
+\begin{equation}
+b(x) = b_7 x^7 + b_6 x^6 + b_5 x^5 + b_4 x^4 + b_3 x^3 + b_2 x^2 + b_1 x + b_0.
+\end{equation}
+Each coefficient is only 0 or 1. The byte \texttt{57}, bits \texttt{01010111}, is the polynomial $x^6 + x^4 + x^2 + x + 1$.
+
+\subsection{Addition}
+Section 4.1 adds two elements by adding the coefficients modulo 2. That sum is the XOR operation: $1 \oplus 1 = 0$, $1 \oplus 0 = 1$, and $0 \oplus 0 = 0$. On a whole byte it is a bitwise XOR, one bit at a time. The standard's example is $\texttt{57} \oplus \texttt{83} = \texttt{d4}$. Because a coefficient of 1 is its own negative here, addition and subtraction are the same operation, and XORing a byte with itself produces the zero byte.
+
+\subsection{Multiplication}
+\label{sec:multiplication}
+Section 4.2 defines the product of two bytes, written $b \bullet c$, in two steps. The polynomials are multiplied, with coefficients reduced modulo 2, and the product is then reduced modulo the fixed polynomial
+\begin{equation}
+m(x) = x^8 + x^4 + x^3 + x + 1.
+\end{equation}
+That polynomial is what keeps the product inside eight bits. As a bit string it is \texttt{1\,0001\,1011}, whose low byte is \texttt{1b}.
+
+The product AES uses most often is multiplication by $x$, the byte $\{02\}$. It is a left shift by one bit. FIPS 197 calls the operation \texttt{xtime}. If the top bit of the byte is 0, the shifted value still fits in eight bits. If the top bit is 1, the shift creates an $x^8$ term, which falls off the end of the byte. That overflow is removed by XORing the shifted byte with \texttt{1b}.
+
+The standard works this with the byte $\{57\}$. Its top bit is 0, so
+\[
+\{57\} \bullet \{02\} = \texttt{xtime}(\texttt{57}) = \texttt{ae}.
+\]
+The byte \texttt{ae} is \texttt{10101110}, so its top bit is 1. The next multiplication by $\{02\}$ is the overflow case. Shifting \texttt{ae} left gives \texttt{01011100}, and XORing with \texttt{1b} gives
+\[
+\texttt{xtime}(\texttt{ae}) = (\texttt{ae} \ll 1) \oplus \texttt{1b} = \texttt{47}.
+\]
+That is the step $\{57\} \bullet \{04\} = \{\texttt{47}\}$ in Section 4.2. Multiplying by $\{04\}$, $\{08\}$, and the other powers of two repeats the same shift, XORing with \texttt{1b} whenever the top bit was set. The MixColumns step later in this chapter needs only three of these products: $\{01\} \bullet a = a$, $\{02\} \bullet a = \texttt{xtime}(a)$, and $\{03\} \bullet a = \texttt{xtime}(a) \oplus a$.
