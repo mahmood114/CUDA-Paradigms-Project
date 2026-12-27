@@ -152,6 +152,5 @@ src/benchmark/
   main.cu                 compare: times the CPU and GPU versions on the same images
 results/                  timing reports written by compare
 data/sample.ppm           a small color test image (150 x 100)
-explainers/               interactive pages that explain the ideas (open explainers/index.html)
-report/                   literature surveys and, later, the LaTeX report
+report/                   LaTeX source and the PDF report
 ```
