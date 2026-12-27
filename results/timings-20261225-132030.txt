@@ -1,0 +1,36 @@
+CPU vs GPU timing: AES-128 counter mode, encrypt (2026-12-25 13:20:30)
+GPU: NVIDIA GeForce RTX 3080 Laptop GPU, compute capability 8.6, L2 cache 4.0 MB
+CUDA: built with nvcc 13.4, runtime 13.5, driver supports 13.5
+Build: release (optimized)
+Baseline: encrypt_cpu, the naive sequential CPU version of the same cipher.
+Each time is the median of 10 runs after 1 untimed warm-up run.
+CPU time is the cipher only; images are already in memory.
+GPU end-to-end = key schedule + copy to GPU + kernel + copy back.
+GPU kernel only is shown for reference and is not used for the speedup.
+
+small (synthetic): 512 x 512, 3 channels, 786432 bytes
+  CPU                   11.690 ms   (min 11.570, max 12.428)
+  GPU end-to-end         0.891 ms   (min 0.767, max 2.961)
+  GPU kernel only        0.267 ms   (min 0.253, max 0.509)
+  check             PASS (GPU bytes = CPU bytes, GPU decrypt gives the original)
+  speedup                 13.1x
+
+medium (synthetic): 1920 x 1080, 3 channels, 6220800 bytes
+  CPU                   93.271 ms   (min 92.335, max 93.744)
+  GPU end-to-end         8.224 ms   (min 6.031, max 10.127)
+  GPU kernel only        1.901 ms   (min 1.757, max 2.630)
+  check             PASS (GPU bytes = CPU bytes, GPU decrypt gives the original)
+  speedup                 11.3x
+
+large (synthetic): 4096 x 4096, 3 channels, 50331648 bytes
+  CPU                  746.941 ms   (min 745.523, max 774.836)
+  GPU end-to-end        71.296 ms   (min 66.163, max 74.730)
+  GPU kernel only       24.553 ms   (min 24.404, max 25.236)
+  check             PASS (GPU bytes = CPU bytes, GPU decrypt gives the original)
+  speedup                 10.5x
+
+Summary (medians; speedup = CPU / GPU end-to-end)
+image                  size                    bytes       CPU ms   GPU e2e ms    kernel ms   speedup
+small (synthetic)      512x512x3              786432       11.690        0.891        0.267     13.1x
+medium (synthetic)     1920x1080x3           6220800       93.271        8.224        1.901     11.3x
+large (synthetic)      4096x4096x3          50331648      746.941       71.296       24.553     10.5x

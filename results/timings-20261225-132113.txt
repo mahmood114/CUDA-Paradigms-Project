@@ -1,0 +1,36 @@
+CPU vs GPU timing: AES-128 counter mode, encrypt (2026-12-25 13:21:13)
+GPU: NVIDIA GeForce RTX 3080 Laptop GPU, compute capability 8.6, L2 cache 4.0 MB
+CUDA: built with nvcc 13.4, runtime 13.5, driver supports 13.5
+Build: release (optimized)
+Baseline: encrypt_cpu, the naive sequential CPU version of the same cipher.
+Each time is the median of 10 runs after 1 untimed warm-up run.
+CPU time is the cipher only; images are already in memory.
+GPU end-to-end = key schedule + copy to GPU + kernel + copy back.
+GPU kernel only is shown for reference and is not used for the speedup.
+
+small (synthetic): 512 x 512, 3 channels, 786432 bytes
+  CPU                   11.782 ms   (min 11.648, max 12.494)
+  GPU end-to-end         0.978 ms   (min 0.780, max 3.098)
+  GPU kernel only        0.270 ms   (min 0.258, max 0.397)
+  check             PASS (GPU bytes = CPU bytes, GPU decrypt gives the original)
+  speedup                 12.0x
+
+medium (synthetic): 1920 x 1080, 3 channels, 6220800 bytes
+  CPU                   92.957 ms   (min 92.114, max 95.050)
+  GPU end-to-end         7.737 ms   (min 5.835, max 9.887)
+  GPU kernel only        1.881 ms   (min 1.746, max 2.317)
+  check             PASS (GPU bytes = CPU bytes, GPU decrypt gives the original)
+  speedup                 12.0x
+
+large (synthetic): 4096 x 4096, 3 channels, 50331648 bytes
+  CPU                  749.582 ms   (min 743.586, max 791.347)
+  GPU end-to-end        67.258 ms   (min 62.332, max 74.625)
+  GPU kernel only       24.474 ms   (min 24.403, max 25.177)
+  check             PASS (GPU bytes = CPU bytes, GPU decrypt gives the original)
+  speedup                 11.1x
+
+Summary (medians; speedup = CPU / GPU end-to-end)
+image                  size                    bytes       CPU ms   GPU e2e ms    kernel ms   speedup
+small (synthetic)      512x512x3              786432       11.782        0.978        0.270     12.0x
+medium (synthetic)     1920x1080x3           6220800       92.957        7.737        1.881     12.0x
+large (synthetic)      4096x4096x3          50331648      749.582       67.258       24.474     11.1x
